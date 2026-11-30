@@ -538,6 +538,14 @@
       "title": "Game settings",
       "locked": "Settings are locked once the game starts",
       "started": "The game has already started, so the settings can't be changed.",
+      "spyPickingFailed": "Could not change how the spies are picked.",
+      "spyPicking": {
+        "title": "Picking the spies",
+        "description": "By default every player has the same chance to be a spy in each game. With Karmic picking, a player who has not been a spy for a while gets a slightly better chance, which evens out who plays the spies over a longer session. It is still random: nobody is ever sure to be a spy. Only the finished games count.",
+        "label": "How the spies are picked",
+        "default": "Default (equal chances)",
+        "karmic": "Karmic (a bit more likely after a long time as the Resistance)"
+      },
       "plotCardsFailed": "Could not change the Plot cards setting.",
       "plotTimeoutFailed": "Could not change the Plot card window time.",
       "plotTimeout": {

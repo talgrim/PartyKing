@@ -2,7 +2,12 @@ import { ReactNode, useState } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
 import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import { gamesApi } from '@/service/endpoints/games/gamesApi';
-import { ResistanceAssassinOptions, ResistanceReverserOptions, ResistanceReverserSides } from '@/service/endpoints/games/types';
+import {
+  ResistanceAssassinOptions,
+  ResistanceReverserOptions,
+  ResistanceReverserSides,
+  ResistanceSpyPicking,
+} from '@/service/endpoints/games/types';
 import { useResistanceGame } from '@/service/endpoints/games/useResistanceGame';
 import {
   MAX_PLOT_WINDOW_TIMEOUT_SECONDS,
@@ -159,6 +164,15 @@ export const ResistanceGameSettings = ({ sessionId, open, onClose }: Props): Rea
     }
   };
 
+  const setSpyPicking = async (spyPicking: ResistanceSpyPicking) => {
+    setMessage(undefined);
+    try {
+      await mutate(gamesApi.setResistanceSpyPicking(sessionId, spyPicking), { revalidate: false });
+    } catch {
+      setMessage(t('resistance.settings.spyPickingFailed'));
+    }
+  };
+
   const setReverser = async (enabled: boolean, options?: ResistanceReverserOptions) => {
     setMessage(undefined);
     try {
@@ -193,6 +207,23 @@ export const ResistanceGameSettings = ({ sessionId, open, onClose }: Props): Rea
       </DialogTitle>
       <DialogContent className="space-y-4">
         {started && <p className="text-sm text-amber-500">{t('resistance.settings.started')}</p>}
+        <SettingsSection
+          title={t('resistance.settings.spyPicking.title')}
+          description={t('resistance.settings.spyPicking.description')}
+        >
+          <label className="flex flex-col gap-1 text-sm text-slate-200">
+            {t('resistance.settings.spyPicking.label')}
+            <select
+              value={game?.rules.spyPicking ?? 'Default'}
+              disabled={game === undefined || started}
+              onChange={(event) => void setSpyPicking(event.target.value as ResistanceSpyPicking)}
+              className="rounded bg-slate-700 p-1 text-slate-100 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 disabled:opacity-60"
+            >
+              <option value="Default">{t('resistance.settings.spyPicking.default')}</option>
+              <option value="Karmic">{t('resistance.settings.spyPicking.karmic')}</option>
+            </select>
+          </label>
+        </SettingsSection>
         <SettingsSection
           title={t('resistance.settings.plotCards.title')}
           description={t('resistance.settings.plotCards.description')}

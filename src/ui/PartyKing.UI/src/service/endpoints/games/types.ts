@@ -240,6 +240,8 @@ export type ResistanceRulesDto = {
   falseCommanderEnabled: boolean;
   /** The plot card timeout set for this game, in seconds: null takes the site-wide value, 0 never times out. */
   plotWindowTimeoutSeconds: number | null;
+  /** How the spies are picked when the game starts. */
+  spyPicking: ResistanceSpyPicking;
 };
 
 /** Assassin module: the optional characters that can be changed together with the switch; an omitted one stays as it is. */
@@ -262,6 +264,9 @@ export type ResistanceMissionCardKind = 'Success' | 'Fail' | 'Reverse';
 
 /** Reverser module: which sides are dealt a Reverser. */
 export type ResistanceReverserSides = 'Both' | 'Resistance' | 'Spy';
+
+/** Default gives everybody the same chance to be a spy; Karmic favours a little the players who have not been one for a while. */
+export type ResistanceSpyPicking = 'Default' | 'Karmic';
 
 /** Reverser module: the choices that can be changed together with the switch; an omitted one stays as it is. */
 export type ResistanceReverserOptions = { sides?: ResistanceReverserSides; spyKnowsSpies?: boolean };
