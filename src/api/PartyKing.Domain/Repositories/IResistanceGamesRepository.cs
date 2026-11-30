@@ -19,6 +19,12 @@ public interface IResistanceGamesRepository : ILobbyGamesRepository<ResistanceGa
         Guid sessionId, Guid? playerId, Guid? playerStamp, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The finished games of the session and who sits in it now, read on their own (one query, nothing tracked): the
+    /// game queries do not load the finished games, which only grow. Null when the session has no game.
+    /// </summary>
+    Task<ResistanceSummarySource?> GetSummarySourceAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The sessions whose game has a plot card window that ran out at <paramref name="now"/>. One small query: only a
     /// game inside a window with a timeout has a deadline.
     /// </summary>

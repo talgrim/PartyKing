@@ -74,6 +74,14 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
     /// <summary>The outcomes of the missions finished so far, public.</summary>
     public List<ResistanceMissionResult> MissionResults { get; internal set; } = [];
 
+    /// <summary>
+    /// The games of this lobby that were played to the end (in no order, see <see cref="ResistanceGameRecord.StartedAt"/>);
+    /// the summary of the lobby is made of them. A restart or an abort keeps them. Not loaded with the game (it only
+    /// grows, and no action reads it): <see cref="ResistanceFlow.EndGame"/> adds to it, and the summary is read on its
+    /// own (see <c>IResistanceGamesRepository.GetSummarySourceAsync</c>).
+    /// </summary>
+    public List<ResistanceGameRecord> FinishedGames { get; internal set; } = [];
+
     /// <summary>Successful missions so far; three of them win the game for the resistance.</summary>
     public int ResistanceScore => MissionResults.Count(x => x.Succeeded);
 

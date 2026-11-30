@@ -134,6 +134,60 @@ namespace PartyKing.Persistence.Migrations
                     b.ToTable("ResistanceGames");
                 });
 
+            modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Modules")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Winner")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId", "StartedAt");
+
+                    b.ToTable("ResistanceGameRecords");
+                });
+
+            modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecordPlayer", b =>
+                {
+                    b.Property<Guid>("GameRecordId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Character")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("FinalRole")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InitialRole")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Won")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("GameRecordId", "PlayerId");
+
+                    b.ToTable("ResistanceGameRecordPlayers");
+                });
+
             modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceMissionResult", b =>
                 {
                     b.Property<Guid>("SessionId")
@@ -173,6 +227,9 @@ namespace PartyKing.Persistence.Migrations
 
                     b.Property<Guid?>("ClaimStamp")
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("InitialRole")
+                        .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsAdminSeat")
                         .HasColumnType("INTEGER");
@@ -638,6 +695,24 @@ namespace PartyKing.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecord", b =>
+                {
+                    b.HasOne("PartyKing.Domain.Entities.Games.Resistance.ResistanceGame", null)
+                        .WithMany("FinishedGames")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecordPlayer", b =>
+                {
+                    b.HasOne("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecord", null)
+                        .WithMany("Players")
+                        .HasForeignKey("GameRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceMissionResult", b =>
                 {
                     b.HasOne("PartyKing.Domain.Entities.Games.Resistance.ResistanceGame", null)
@@ -738,11 +813,18 @@ namespace PartyKing.Persistence.Migrations
 
             modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGame", b =>
                 {
+                    b.Navigation("FinishedGames");
+
                     b.Navigation("MissionResults");
 
                     b.Navigation("Players");
 
                     b.Navigation("PlotCards");
+                });
+
+            modelBuilder.Entity("PartyKing.Domain.Entities.Games.Resistance.ResistanceGameRecord", b =>
+                {
+                    b.Navigation("Players");
                 });
 
             modelBuilder.Entity("PartyKing.Domain.Entities.Games.Ringo.RingoGame", b =>

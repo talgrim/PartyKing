@@ -118,5 +118,7 @@ public class PartyKingDbContextBase : DbContext
     public DbSet<ResistancePlayer> ResistancePlayers { get; set; } = null!;
     public DbSet<ResistanceMissionResult> ResistanceMissionResults { get; set; } = null!;
     public DbSet<ResistancePlotCard> ResistancePlotCards { get; set; } = null!;
+    public DbSet<ResistanceGameRecord> ResistanceGameRecords { get; set; } = null!;
+    public DbSet<ResistanceGameRecordPlayer> ResistanceGameRecordPlayers { get; set; } = null!;
     public DbSet<SiteSettings> SiteSettings { get; set; } = null!;
 }
