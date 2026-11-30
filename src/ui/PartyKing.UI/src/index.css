@@ -73,3 +73,27 @@ code {
   object-fit: contain;
   object-position: center;
 }
+
+/* The plot card window when it opens for a player who has to answer: a ring that pulses a few times, for the phones that
+   cannot vibrate. Without motion preference it only shows the ring. */
+.plot-window-alert {
+  box-shadow: 0 0 0 3px #f59e0b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plot-window-alert {
+    animation: plot-window-alert 0.8s ease-out 3;
+  }
+}
+
+@keyframes plot-window-alert {
+  from {
+    box-shadow: 0 0 0 0 #f59e0b;
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(245 158 11 / 0.35);
+  }
+  to {
+    box-shadow: 0 0 0 3px #f59e0b;
+  }
+}

@@ -42,7 +42,7 @@ export const ResistanceLeaderWindow = ({ game, onTakeLead, onNoConfidence, onPas
   return (
     <section
       aria-label={t('resistance.plotWindow.label')}
-      className="w-full flex items-center gap-3 rounded-xl bg-slate-900 p-4 ring-1 ring-slate-700 shadow-lg"
+      className={`w-full flex items-center gap-3 rounded-xl bg-slate-900 p-4 ring-1 ring-slate-700 shadow-lg ${passed ? '' : 'plot-window-alert'}`}
     >
       {canPlay && <Icon className="w-16 shrink-0" title={name} />}
       <div className="min-w-0 flex-1">

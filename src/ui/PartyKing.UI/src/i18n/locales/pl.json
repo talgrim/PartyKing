@@ -687,6 +687,10 @@
       "confirmInquisition": "Nie udało się potwierdzić.",
       "assassinate": "Nie udało się wskazać gracza."
     },
+    "haptics": {
+      "label": "Wibracje",
+      "hint": "Wibruj telefon, gdy okno kart Intryg czeka na Ciebie"
+    },
     "viewSwitch": {
       "label": "Widok",
       "player": "Gracz",
