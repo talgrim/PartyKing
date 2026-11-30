@@ -115,4 +115,64 @@ public class ResistanceGameStartTests
         Assert.NotNull(playing.StartedAt);
         Assert.All(playing.Players, x => Assert.NotNull(x.Role));
     }
+
+    [Theory]
+    [InlineData(ResistancePhase.SelectingTeam)]
+    [InlineData(ResistancePhase.Voting)]
+    [InlineData(ResistancePhase.PlayingMission)]
+    [InlineData(ResistancePhase.MissionResult)]
+    [InlineData(ResistancePhase.LeaderWindow)]
+    [InlineData(ResistancePhase.Inquisition)]
+    [InlineData(ResistancePhase.Assassination)]
+    [InlineData(ResistancePhase.GameOver)]
+    public void Abort_InAnyPhaseOfAStartedGame_ReturnsItToTheLobbyWithTheSamePlayers(ResistancePhase phase)
+    {
+        var game = NewGame(5);
+        game.Start(Now, new Random(1));
+        game.Phase = phase;
+        game.MissionNumber = 3;
+        game.RejectedTeams = 2;
+        game.SetSeatReleased(game.Players[1].PlayerId, true, playerOnline: false);
+
+        var outcome = game.Abort();
+
+        Assert.Null(outcome.Failure);
+        Assert.True(outcome.Changed);
+        Assert.Null(game.StartedAt);
+        Assert.Equal(ResistancePhase.SelectingTeam, game.Phase);
+        Assert.Equal(1, game.MissionNumber);
+        Assert.Equal(0, game.RejectedTeams);
+        Assert.Null(game.Winner);
+        Assert.Null(game.LeaderPlayerId);
+        Assert.Equal(5, game.Players.Count);
+        Assert.All(game.Players, x => Assert.Null(x.Role));
+        Assert.All(game.Players, x => Assert.False(x.IsReclaimable));
+        Assert.True(game.IsOpen);
+    }
+
+    [Fact]
+    public void Abort_KeepsTheRulesAndTheModulesSoTheyCanBeChangedBeforeTheNextStart()
+    {
+        var game = NewGame(5);
+        game.Start(Now, new Random(1));
+        var rules = game.Rules;
+
+        game.Abort();
+
+        Assert.Equal(rules, game.Rules);
+        Assert.Null(game.StartedAt);
+        Assert.Null(game.Start(Now, new Random(2)).Failure);
+    }
+
+    [Fact]
+    public void Abort_BeforeTheStart_IsRefusedAndChangesNothing()
+    {
+        var lobby = NewGame(5);
+
+        var outcome = lobby.Abort();
+
+        Assert.Equal(ResistanceFailure.NotStarted, outcome.Failure);
+        Assert.False(outcome.Changed);
+        Assert.Empty(lobby.DrainEvents());
+    }
 }

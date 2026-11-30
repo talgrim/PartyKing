@@ -237,6 +237,30 @@ public class ResistanceGamePlotWindowTests
         Assert.False(outcome.Changed);
     }
 
+    [Fact]
+    public void Abort_InAnOpenWindow_DropsTheClockTheCardsAndTheConfirmationsSoTheSweepFindsNothing()
+    {
+        AddCard(ResistancePlotCardType.NoConfidence, ResistancePlotCardLocation.Hand, _game.Players[2]);
+        AddCard(ResistancePlotCardType.StrongLeader, ResistancePlotCardLocation.Hand, _game.Players[3]);
+        OpenLeaderWindow();
+        _game.ArmPlotWindow(Now, 60);
+        _game.PassLeaderWindow(_game.Players[2].PlayerId);
+
+        var outcome = _game.Abort();
+        // The state the plot window sweep acts on, as the action runner leaves it after the save
+        _game.ArmPlotWindow(Now, 60);
+        var late = _game.ExpirePlotWindow(Now.AddDays(1));
+
+        Assert.True(outcome.Changed);
+        Assert.Equal(ResistancePhase.SelectingTeam, _game.Phase);
+        Assert.Null(_game.PlotWindowOpenedAt);
+        Assert.Null(_game.PlotWindowDeadline);
+        Assert.Empty(_game.PlotCards);
+        Assert.All(_game.Players, x => Assert.False(x.PassedLeaderWindow));
+        Assert.False(late.Changed);
+        Assert.Equal(ResistanceFailure.NotStarted, late.Failure);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(0)]

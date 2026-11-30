@@ -204,6 +204,28 @@ public class ResistanceControllerTests
     }
 
     [Fact]
+    public async Task Abort_PassesTheCallerToTheService()
+    {
+        _roundService.Result = Game();
+
+        var result = await _lifecycle.Abort(_sessionId, CancellationToken.None);
+
+        Assert.Equal(("abort", _sessionId, null, _playerId), _roundService.LastCall);
+        Assert.IsType<OkObjectResult>(result);
+    }
+
+    [Theory]
+    [MemberData(nameof(Errors))]
+    public async Task Abort_MapsServiceErrorsToTheirStatusCodes(Error error, int status)
+    {
+        _roundService.Result = error;
+
+        var result = await _lifecycle.Abort(_sessionId, CancellationToken.None);
+
+        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+    }
+
+    [Fact]
     public async Task PlayPlotCard_PassesTheCardTheTargetAndTheCookiesPlayerToTheService()
     {
         var target = Guid.NewGuid();

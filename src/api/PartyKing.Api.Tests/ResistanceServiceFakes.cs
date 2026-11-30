@@ -120,6 +120,12 @@ internal sealed class FakeResistanceRoundService : FakeResistanceCalls, IResista
         return Record("restart", sessionId, null, caller);
     }
 
+    public Task<ErrorOr<ResistanceGameDto>> AbortAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return Record("abort", sessionId, null, caller);
+    }
+
     public Task<ErrorOr<ResistanceGameDto>> SelectTeamAsync(
         Guid sessionId, IReadOnlyList<Guid>? playerIds, GameCaller caller, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
