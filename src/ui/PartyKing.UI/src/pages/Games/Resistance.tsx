@@ -16,6 +16,7 @@ import { ResistancePlotLog } from './resistance/ResistancePlotLog';
 import { ApiError } from '@/service/ApiError';
 import { assassinCharactersProblem } from './resistance/assassinCharacters';
 import { ResistancePhaseBanner } from '@/pages/Games/resistance/ResistancePhaseBanner';
+import { ResistanceWindowTimer } from '@/pages/Games/resistance/ResistanceWindowTimer';
 import { ResistancePlayerView } from '@/pages/Games/resistance/ResistancePlayerView';
 import { ResistanceTvBoard } from '@/pages/Games/resistance/ResistanceTvBoard';
 import { ResistanceQueuePanel } from '@/pages/Games/resistance/ResistanceQueuePanel';
@@ -347,6 +348,7 @@ export const Resistance = (): ReactNode => {
         text={resistancePhaseDescription(shownGame, { canManage, isAdmin: canOpen }, board.teamSizes[0])}
         defectorFlips={shownGame.defectorFlips}
       />
+      <ResistanceWindowTimer secondsLeft={shownGame.plotWindowSecondsLeft} />
       {!logHidden && <ResistancePlotLog cards={shownGame.playedPlotCards} players={shownGame.players} />}
     </>
   );

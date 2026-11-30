@@ -1,6 +1,7 @@
 import { axios } from '@/service/request';
 import { SongDto } from '../queue/types';
 import { SessionDto } from '../sessions/types';
+import { SiteSettingsDto } from '../site/types';
 
 const unwrap = <T>(promise: Promise<unknown>) => promise as Promise<T>;
 
@@ -29,6 +30,13 @@ export const adminApi = {
   /** Calls off the deletion a guest asked for; the session stays. Also succeeds when none was scheduled. */
   cancelSessionDeletion: (sessionId: string) =>
     unwrap<void>(axios.delete(`/admin/sessions/${sessionId}/deletion-request`, withCredentials)),
+
+  /** The settings of the whole site. */
+  getSettings: () => unwrap<SiteSettingsDto>(axios.get('/admin/settings', withCredentials)),
+
+  /** Changes the settings of the whole site; rejects with status 400 for a plot card timeout that is neither 0 nor 10 to 600 seconds. */
+  changeSettings: (settings: SiteSettingsDto) =>
+    unwrap<SiteSettingsDto>(axios.put('/admin/settings', settings, withCredentials)),
 
   /** Removes the host so someone else can claim the session. */
   releaseHost: (sessionId: string) =>

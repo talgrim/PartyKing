@@ -126,6 +126,8 @@ export type ResistanceGameDto = {
   openMissionCard: ResistanceMissionCardKind | null;
   /** LeaderWindow, ConfidenceWindow or PeekWindow: the players who confirmed they play no card; public. */
   leaderWindowPassedPlayerIds: string[];
+  /** LeaderWindow, ConfidenceWindow or PeekWindow with a timeout: the seconds until it ends by itself (0 until the server notices); public. Null otherwise. */
+  plotWindowSecondsLeft: number | null;
   /** The mission cards you looked at with Keeping a Close Eye this mission; private. */
   yourPeeks: ResistanceMissionPeekDto[];
   /** Inquisitor module: the player holding the token; public, null when the module is off. */
@@ -236,6 +238,8 @@ export type ResistanceRulesDto = {
   blindSpyEnabled: boolean;
   /** Assassin module, optional: a spy the Body Guard takes for the Commander. */
   falseCommanderEnabled: boolean;
+  /** The plot card timeout set for this game, in seconds: null takes the site-wide value, 0 never times out. */
+  plotWindowTimeoutSeconds: number | null;
 };
 
 /** Assassin module: the optional characters that can be changed together with the switch; an omitted one stays as it is. */
