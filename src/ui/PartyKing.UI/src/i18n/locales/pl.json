@@ -49,7 +49,9 @@
     "sitesLabel": "Serwisy",
     "settings": "Ustawienia konta",
     "logIn": "Zaloguj się",
-    "logOut": "Wyloguj się"
+    "logOut": "Wyloguj się",
+    "showViewport": "Pokaż rozmiar widoku",
+    "hideViewport": "Ukryj rozmiar widoku"
   },
   "admin": {
     "settingsSaved": "Ustawienia zapisane.",
@@ -152,6 +154,12 @@
     "qrTitle": "Kod QR do dołączenia do sesji",
     "refreshNote": "Kod odświeża się sam. Zamknij to okno, gdy wszyscy dołączą.",
     "creating": "Tworzenie kodu QR…"
+  },
+  "viewport": {
+    "label": "Rozmiar widoku",
+    "visual": "widoczny",
+    "pixelRatio": "dpr",
+    "siteBar": "pasek"
   },
   "chrome": {
     "hide": "Ukryj menu",

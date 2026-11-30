@@ -49,7 +49,9 @@
     "sitesLabel": "Sites",
     "settings": "Account settings",
     "logIn": "Log in",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "showViewport": "Show viewport size",
+    "hideViewport": "Hide viewport size"
   },
   "admin": {
     "settingsSaved": "Settings saved.",
@@ -150,6 +152,12 @@
     "qrTitle": "QR code to join the session",
     "refreshNote": "The code refreshes by itself. Close this window when everyone has joined.",
     "creating": "Creating the QR code…"
+  },
+  "viewport": {
+    "label": "Viewport size",
+    "visual": "visual",
+    "pixelRatio": "dpr",
+    "siteBar": "bar"
   },
   "chrome": {
     "hide": "Hide the menu",
