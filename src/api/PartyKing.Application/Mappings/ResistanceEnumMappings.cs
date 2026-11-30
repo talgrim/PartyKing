@@ -26,5 +26,7 @@ internal static partial class ResistanceEnumMappings
 
     public static partial ResistanceSpyPicking ToDomain(this ResistanceSpyPickingDto picking);
 
+    public static partial ResistanceGameMasterCapacityDto ToDto(this ResistanceGameMasterCapacity capacity);
+
     public static partial ResistanceMissionCardKind ToDomain(this ResistanceMissionCardKindDto card);
 }

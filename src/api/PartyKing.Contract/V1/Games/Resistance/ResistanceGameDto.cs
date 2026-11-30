@@ -12,6 +12,12 @@ public class ResistanceGameDto
     /// <summary>Whether guests may join.</summary>
     public bool IsOpen { get; set; }
 
+    /// <summary>
+    /// In which capacity the game is run by a game master who does not play; null when nobody runs it. Public: only
+    /// who runs the game, never the spies they chose.
+    /// </summary>
+    public ResistanceGameMasterCapacityDto? GameMaster { get; set; }
+
     /// <summary>The players in seating order.</summary>
     public IReadOnlyList<ResistancePlayerDto> Players { get; set; } = [];
 

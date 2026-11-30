@@ -38,6 +38,8 @@ internal class LobbyErrors
             $"{_options.Name}.PlayerNotFound", "The game has no such player."),
         LobbyStatus.OrderMismatch => Error.Conflict(
             $"{_options.Name}.OrderMismatch", "The players changed, try again."),
+        LobbyStatus.Refused => Error.Conflict(
+            $"{_options.Name}.Refused", "The game does not let you take a seat."),
         var unknown => throw new ArgumentOutOfRangeException(
             nameof(status), unknown, "No error is defined for this status."),
     };
