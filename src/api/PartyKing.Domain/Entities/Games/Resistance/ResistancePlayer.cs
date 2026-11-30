@@ -25,6 +25,13 @@ public class ResistancePlayer : LobbyPlayer, ILobbyPlayerFactory<ResistancePlaye
     public ResistanceRole? Role { get; internal set; }
 
     /// <summary>
+    /// The side the player was dealt, which stays while <see cref="Role"/> changes (a Defector's switch). Null until the
+    /// game is started, and for a player dealt before it was kept. Secret like the role: only the finished game's record
+    /// (see <see cref="ResistanceGameRecord"/>) shows it.
+    /// </summary>
+    public ResistanceRole? InitialRole { get; internal set; }
+
+    /// <summary>
     /// Puts the player on the other side (a spy becomes Resistance and the other way round). The character stays. Does
     /// nothing before the game is started, while <see cref="Role"/> is null.
     /// </summary>

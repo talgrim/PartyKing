@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   role: { isHost: false, isAdmin: true },
   getResistance: vi.fn(),
   getResistancePresence: vi.fn(),
+  getResistanceSummary: vi.fn(),
   openResistance: vi.fn(),
   startResistance: vi.fn(),
   refreshResistanceRules: vi.fn(),
@@ -54,6 +55,7 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
   gamesApi: {
     getResistance: mocks.getResistance,
     getResistancePresence: mocks.getResistancePresence,
+    getResistanceSummary: mocks.getResistanceSummary,
     openResistance: mocks.openResistance,
     startResistance: mocks.startResistance,
     refreshResistanceRules: mocks.refreshResistanceRules,
@@ -215,6 +217,23 @@ describe('Resistance', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Rules' }));
 
     expect(await screen.findByText('Resistance rules')).toBeInTheDocument();
+  });
+
+  it('opens the summary of the finished games from its button, and fetches it only then', async () => {
+    mocks.getResistanceSummary.mockResolvedValue({
+      gamesPlayed: 2,
+      resistanceWins: 1,
+      spyWins: 1,
+      players: [],
+    });
+    renderPage();
+
+    const button = await screen.findByRole('button', { name: 'Summary of the games' });
+    expect(mocks.getResistanceSummary).not.toHaveBeenCalled();
+    await userEvent.click(button);
+
+    expect(await screen.findByText('2 games finished: the resistance won 1, the spies won 1.')).toBeInTheDocument();
+    expect(mocks.getResistanceSummary).toHaveBeenCalledWith('session-1');
   });
 
   it('opens the icon guide from the rules dialog', async () => {

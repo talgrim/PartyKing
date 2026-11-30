@@ -10,6 +10,7 @@ import {
   resistanceKey,
   resistanceClaimableSeatsKey,
   resistanceLobbyKey,
+  resistanceSummaryKey,
   SESSION_HUB_TOPICS,
   SessionHubTopic,
 } from '@/service/realtime/sessionMusicEvents';
@@ -90,13 +91,13 @@ describe('useSessionMusicHub, Resistance pushes', () => {
     vi.useRealTimers();
   });
 
-  it('refetches only the game on ResistanceChanged', async () => {
+  it('refetches only the game and the summary on ResistanceChanged', async () => {
     await mountHub(RESISTANCE_HUB_TOPICS);
 
     push('ResistanceChanged');
     await wait(1000);
 
-    expect(mutated()).toEqual([resistanceKey(SESSION)]);
+    expect(mutated()).toEqual([resistanceKey(SESSION), resistanceSummaryKey(SESSION)]);
   });
 
   it('shows an action within a third of a second', async () => {
@@ -105,7 +106,7 @@ describe('useSessionMusicHub, Resistance pushes', () => {
     push('ResistanceChanged');
     await wait(350);
 
-    expect(mutated()).toEqual([resistanceKey(SESSION)]);
+    expect(mutated()).toEqual([resistanceKey(SESSION), resistanceSummaryKey(SESSION)]);
   });
 
   it('refetches only the lobby on ResistanceLobbyChanged', async () => {
@@ -129,7 +130,7 @@ describe('useSessionMusicHub, Resistance pushes', () => {
     expect(mutated().filter((key) => (key as string[])[0] === 'resistance')).toHaveLength(1);
   });
 
-  it('turns a burst of actions into one game fetch and no lobby fetch', async () => {
+  it('turns a burst of actions into one game and summary fetch and no lobby fetch', async () => {
     await mountHub(RESISTANCE_HUB_TOPICS);
 
     for (let i = 0; i < 5; i++) {
@@ -137,7 +138,7 @@ describe('useSessionMusicHub, Resistance pushes', () => {
     }
     await wait(1000);
 
-    expect(mutated()).toEqual([resistanceKey(SESSION)]);
+    expect(mutated()).toEqual([resistanceKey(SESSION), resistanceSummaryKey(SESSION)]);
   });
 
   it('fetches the lobby within a moment, not at the pace of the game', async () => {
@@ -175,7 +176,12 @@ describe('useSessionMusicHub, Resistance pushes', () => {
 
     act(() => hub.reconnected!());
 
-    expect(mutated()).toEqual([resistanceKey(SESSION), resistanceLobbyKey(SESSION), resistanceClaimableSeatsKey(SESSION)]);
+    expect(mutated()).toEqual([
+      resistanceKey(SESSION),
+      resistanceSummaryKey(SESSION),
+      resistanceLobbyKey(SESSION),
+      resistanceClaimableSeatsKey(SESSION),
+    ]);
   });
 
   it('leaves a pending fetch undone when the page goes away', async () => {

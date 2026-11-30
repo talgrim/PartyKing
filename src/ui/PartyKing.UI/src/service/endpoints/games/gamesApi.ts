@@ -6,6 +6,7 @@ import {
   ResistanceClaimableSeatDto,
   ResistanceGameDto,
   ResistanceLobbyDto,
+  ResistanceSummaryDto,
   ResistanceMissionCardKind,
   ResistancePresenceDto,
   ResistanceReverserOptions,
@@ -114,6 +115,12 @@ export const gamesApi = {
       withCredentials: true,
       headers: personaHeaders(persona),
     }) as unknown as Promise<ResistanceLobbyDto>,
+
+  /** Anyone in the session: the finished games of the Resistance lobby per player; 404 without a game. */
+  getResistanceSummary: (sessionId: string) =>
+    axios.get(`/sessions/${sessionId}/games/resistance/summary`, {
+      withCredentials: true,
+    }) as unknown as Promise<ResistanceSummaryDto>,
 
   /** Host or admin: the players who have the Resistance page open right now (the TV view's start and refetch). */
   getResistancePresence: (sessionId: string) =>

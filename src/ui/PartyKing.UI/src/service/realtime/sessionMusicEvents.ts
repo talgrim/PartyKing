@@ -105,6 +105,8 @@ export const resistanceKey = (sessionId: string) => ['resistance', sessionId] as
 export const resistanceLobbyKey = (sessionId: string) => ['resistance-lobby', sessionId] as const;
 /** The seats of a started game a guest may take over; follows the lobby pushes (a seat released, claimed or its player back). */
 export const resistanceClaimableSeatsKey = (sessionId: string) => ['resistance-claimable-seats', sessionId] as const;
+/** The finished games of the Resistance lobby; follows the game pushes (a game ends there). */
+export const resistanceSummaryKey = (sessionId: string) => ['resistance-summary', sessionId] as const;
 export const resistancePresenceKey = (sessionId: string) => ['resistance-presence', sessionId] as const;
 export const slideshowKey = (sessionId: string) => ({ endpoint: `/sessions/${sessionId}/photos/current` });
 

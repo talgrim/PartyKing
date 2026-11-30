@@ -618,6 +618,23 @@
       "seats": "Free a seat",
       "seatsHint": "Let a player who lost their device come back"
     },
+    "summary": {
+      "open": "Summary of the games",
+      "title": "Summary of the games",
+      "loading": "Loading…",
+      "failed": "Could not load the summary.",
+      "empty": "No game has been finished in this lobby yet. A game that is aborted before it ends does not count.",
+      "totals_one": "{{count}} game finished: the resistance won {{resistance}}, the spies won {{spies}}.",
+      "totals_other": "{{count}} games finished: the resistance won {{resistance}}, the spies won {{spies}}.",
+      "player": "Player",
+      "games": "Games",
+      "resistance": "Resistance",
+      "spy": "Spy",
+      "switched": "Switched",
+      "winResistance": "Win % as resistance",
+      "winSpy": "Win % as spy",
+      "hint": "Resistance and Spy count the side a player was dealt. The win percentages go by the side they ended on, which a Defector may change. A player who left is dimmed."
+    },
     "seats": {
       "title": "Free a seat",
       "hint": "Release the seat of a player who is offline (for example after a closed private tab). A guest can then take it over from the join page, and the old device loses it for good. Only an offline player can be released.",

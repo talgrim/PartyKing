@@ -109,6 +109,40 @@ internal class ResistanceGamesRepository
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// The finished games with their players and the players who sit in the lobby now, on the reader. Two small queries
+    /// and no game graph: the game reads never load the finished games, and a lobby that plays all evening has many.
+    /// </summary>
+    public async Task<ResistanceSummarySource?> GetSummarySourceAsync(
+        Guid sessionId, CancellationToken cancellationToken)
+    {
+        await using var dbContext = await CreateReaderAsync(cancellationToken);
+
+        var exists = await dbContext.ResistanceGames
+            .AsNoTracking()
+            .AnyAsync(x => x.SessionId == sessionId, cancellationToken);
+        if (!exists)
+        {
+            return null;
+        }
+
+        var seated = await dbContext.ResistancePlayers
+            .AsNoTracking()
+            .Where(x => x.SessionId == sessionId)
+            .OrderBy(x => x.Order)
+            .Select(x => new ResistanceSeatedPlayer(x.PlayerId, x.Name, x.Order))
+            .ToListAsync(cancellationToken);
+        var games = await dbContext.ResistanceGameRecords
+            .AsNoTracking()
+            .Where(x => x.SessionId == sessionId)
+            .Include(x => x.Players)
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken);
+
+        // Not ordered here: SQLite can't sort a DateTimeOffset, and ResistanceSummary orders the games itself
+        return new ResistanceSummarySource(games, seated);
+    }
+
     protected override DbSet<ResistanceGame> Table(PartyKingDbContextBase dbContext) => dbContext.ResistanceGames;
 
     protected override DbSet<ResistancePlayer> PlayersOf(PartyKingDbContextBase dbContext) =>

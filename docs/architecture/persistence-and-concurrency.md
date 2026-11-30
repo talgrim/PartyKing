@@ -18,6 +18,13 @@
 - Every write goes through its `SaveAsync`, which drops the shared reads once the commit is done, so a read that started before a write is never handed to a caller who starts asking after the write returned (a caller overlapping the commit itself may still join the older read). A finished read removes only its own entry from the dictionary, never a newer read's.
 - The write lock around game actions is described in `../games/games-lobby.md`.
 
+## Finished games of a Resistance lobby
+
+- `ResistanceGame.FinishedGames` (`ResistanceGameRecords` with `ResistanceGameRecordPlayers`, cascade-deleted with the game) only grows, so `ResistanceGamesRepository.Games()` does **not** include it: no action reads it, and `EndGame` adds a record to the empty, unloaded collection, which EF inserts in the save of the same `UpdateAsync`. Never read `FinishedGames` inside a game action.
+- The record's `Id` is made by the Domain, so it is configured `ValueGeneratedNever()`; without it EF takes a record added to a tracked game for an existing row and issues an UPDATE. `ResistanceGameRecordsRepositoryTests` guards this on SQLite.
+- The summary is read on its own by `GetSummarySourceAsync` (two small `AsNoTracking` queries on the reader; not the shared game read). SQLite cannot `ORDER BY` a `DateTimeOffset`: sort in memory.
+- Details: "Summary of the lobby" in `../games/resistance-implementation.md`.
+
 ## Site settings and sweeps
 
 - `SiteSettings` is a single-row table (`Id` is always 1); a site without a row uses `SiteSettings.Defaults()`. `SiteSettingsRepository` creates the row on the first change and retries once when two saves race to insert it. It has no metered decorator: it is read once and then served from memory by `ISiteSettingsService`.

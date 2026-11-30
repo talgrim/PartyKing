@@ -55,13 +55,15 @@ public static class ResistanceFlow
     }
 
     /// <summary>
-    /// Ends the game with a winner and says so. The reasons to end it (five rejected teams, the third success or
+    /// Ends the game with a winner, keeps a record of it for the summary of the lobby (the one moment the sides are
+    /// known and nobody has restarted yet) and says so. The reasons to end it (five rejected teams, the third success or
     /// failure, the Assassin's guess) are decided by their callers.
     /// </summary>
     public static void EndGame(ResistanceGame game, ResistanceRole winner)
     {
         game.Phase = ResistancePhase.GameOver;
         game.Winner = winner;
+        game.FinishedGames.Add(ResistanceGameRecord.Of(game, winner));
         game.Publish(new ResistanceGameOver(game.SessionId, winner));
     }
 

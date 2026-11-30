@@ -22,6 +22,7 @@ public static class ResistanceDealer
             player.MissionCard = null;
             player.PassedLeaderWindow = false;
             player.Role = null;
+            player.InitialRole = null;
             player.IsReclaimable = false;
             player.Character = ResistanceCharacter.Standard;
         }
@@ -48,6 +49,7 @@ public static class ResistanceDealer
         for (var i = 0; i < shuffled.Count; i++)
         {
             shuffled[i].Role = i < spies ? ResistanceRole.Spy : ResistanceRole.Resistance;
+            shuffled[i].InitialRole = shuffled[i].Role;
             shuffled[i].Character = ResistanceCharacter.Standard;
         }
 
