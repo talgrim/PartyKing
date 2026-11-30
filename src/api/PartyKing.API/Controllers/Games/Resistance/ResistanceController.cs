@@ -108,6 +108,22 @@ public class ResistanceController : ResistanceControllerBase
     }
 
     /// <summary>
+    /// Host or admin: sets how long the plot card windows of this game wait for the players who hold a card (null takes
+    /// the site-wide value, 0 never times out). 409 once the game has started, 400 out of range.
+    /// </summary>
+    [HttpPut("rules/plot-window-timeout")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetPlotWindowTimeout(
+        Guid sessionId, [FromBody] ResistancePlotWindowTimeoutRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await Lobby.SetPlotWindowTimeoutAsync(
+            sessionId, request.Seconds, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and optionally chooses which sides get a Reverser (Both,
     /// Resistance or Spy) and whether a spy Reverser and the other spies know each other (omitted keeps the choices). 409 once the game has started.
     /// </summary>

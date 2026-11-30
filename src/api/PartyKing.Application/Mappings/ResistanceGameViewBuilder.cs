@@ -14,6 +14,7 @@ internal sealed class ResistanceGameViewBuilder
 {
     private readonly ResistanceGame _game;
     private readonly ResistancePlayer? _you;
+    private readonly DateTimeOffset _now;
     private readonly IReadOnlyList<ResistancePlayer> _players;
     private readonly ResistanceRole? _yourRole;
     private readonly bool _votesRevealed;
@@ -21,10 +22,11 @@ internal sealed class ResistanceGameViewBuilder
     private readonly Guid? _openMissionPlayerId;
     private readonly ResistanceGameDto _view;
 
-    private ResistanceGameViewBuilder(ResistanceGame game, ResistancePlayer? you)
+    private ResistanceGameViewBuilder(ResistanceGame game, ResistancePlayer? you, DateTimeOffset now)
     {
         _game = game;
         _you = you;
+        _now = now;
         _players = game.Players.OrderBy(x => x.Order).ToList();
         _yourRole = game.IsStarted && you is not null ? ResistanceKnowledge.Loyalty(you) : null;
         _votesRevealed = ResistanceFlow.VotesRevealed(game);
@@ -34,9 +36,9 @@ internal sealed class ResistanceGameViewBuilder
     }
 
     /// <summary>The whole view of the game for this viewer.</summary>
-    public static ResistanceGameDto Build(ResistanceGame game, ResistancePlayer? you)
+    public static ResistanceGameDto Build(ResistanceGame game, ResistancePlayer? you, DateTimeOffset now)
     {
-        return For(game, you)
+        return For(game, you, now)
             .WithLobby()
             .WithRoles()
             .WithRound()
@@ -49,9 +51,10 @@ internal sealed class ResistanceGameViewBuilder
 
     /// <param name="game">The game to show.</param>
     /// <param name="you">The viewer's own player, or null for someone who only watches.</param>
-    private static ResistanceGameViewBuilder For(ResistanceGame game, ResistancePlayer? you)
+    /// <param name="now">The time the view is built at, for the seconds a window has left.</param>
+    private static ResistanceGameViewBuilder For(ResistanceGame game, ResistancePlayer? you, DateTimeOffset now)
     {
-        return new ResistanceGameViewBuilder(game, you);
+        return new ResistanceGameViewBuilder(game, you, now);
     }
 
     private ResistanceGameDto Build()
@@ -136,6 +139,7 @@ internal sealed class ResistanceGameViewBuilder
         _view.PlayedPlotCards = BuildPlayedPlotCards();
         _view.YourReveals = BuildYourReveals();
         _view.LeaderWindowPassedPlayerIds = BuildWindowPassedPlayerIds();
+        _view.PlotWindowSecondsLeft = BuildPlotWindowSecondsLeft();
 
         return this;
     }
@@ -226,7 +230,8 @@ internal sealed class ResistanceGameViewBuilder
             game.Rules.InquisitorEnabled, game.Rules.BlindSpiesEnabled,
             game.Rules.ReverserEnabled, game.Rules.ReverserSides.ToDto(), game.Rules.ReverserSpyKnowsSpies,
             game.Rules.DefectorEnabled, game.Rules.DefectorsKnowEachOther, game.Rules.AssassinEnabled,
-            game.Rules.BodyGuardEnabled, game.Rules.DeepCoverEnabled, game.Rules.BlindSpyEnabled, game.Rules.FalseCommanderEnabled);
+            game.Rules.BodyGuardEnabled, game.Rules.DeepCoverEnabled, game.Rules.BlindSpyEnabled, game.Rules.FalseCommanderEnabled,
+            game.Rules.PlotWindowTimeoutSeconds);
     }
 
     private List<ResistanceMissionResultDto> BuildMissionResults()
@@ -346,6 +351,20 @@ internal sealed class ResistanceGameViewBuilder
 
         return new ResistanceInquisitionDto(
             examinedId, ResistanceKnowledge.Loyalty(_players.First(x => x.PlayerId == examinedId))!.Value.ToDto());
+    }
+
+    /// <summary>
+    /// The seconds the window has left, rounded up, never below 0 (the server ends it on its next sweep). Public: the
+    /// deadline says nothing about who holds a card.
+    /// </summary>
+    private int? BuildPlotWindowSecondsLeft()
+    {
+        if (!ResistancePhases.IsConfirmationWindow(_game.Phase) || _game.PlotWindowDeadline is not { } deadline)
+        {
+            return null;
+        }
+
+        return Math.Max(0, (int)Math.Ceiling((deadline - _now).TotalSeconds));
     }
 
     /// <summary>Who confirmed in a window, never who holds a card.</summary>

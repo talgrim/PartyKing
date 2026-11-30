@@ -22,6 +22,7 @@ using PartyKing.Application.Queue.Services;
 using PartyKing.Application.Realtime;
 using PartyKing.Application.Sessions.Handlers;
 using PartyKing.Application.Sessions.Services;
+using PartyKing.Application.Site.Services;
 using PartyKing.Application.Slideshow.Handlers;
 using PartyKing.Application.Slideshow.Metadata;
 using PartyKing.Application.Slideshow.Services;
@@ -159,6 +160,8 @@ public static class DependencyInjection
         services.AddSingleton<IImageFormatStripper, GifMetadataStripper>();
         services.AddSingleton<IImageMetadataStripper, ImageMetadataStripper>();
         services.AddSingleton<ISlideshowService, SlideshowService>();
+        services.AddSingleton<ISiteSettingsService, SiteSettingsService>();
+        services.AddScoped<IPlotWindowSweep, PlotWindowSweep>();
         services.AddScoped<ISlideshowArchiveService, SlideshowArchiveService>();
         services.AddDomainEventHandler<SlideshowSettingsChanged, SlideshowSettingsHandler>();
         services.Configure<SlideshowConfiguration>(configuration.GetSection(SlideshowConfiguration.SectionName));

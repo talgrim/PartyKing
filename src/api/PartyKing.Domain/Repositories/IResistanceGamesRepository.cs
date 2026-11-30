@@ -17,4 +17,10 @@ public interface IResistanceGamesRepository : ILobbyGamesRepository<ResistanceGa
     /// </summary>
     Task<ResistanceLobbyState?> GetLobbyAsync(
         Guid sessionId, Guid? playerId, Guid? playerStamp, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The sessions whose game has a plot card window that ran out at <paramref name="now"/>. One small query: only a
+    /// game inside a window with a timeout has a deadline.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ListExpiredPlotWindowsAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }

@@ -28,6 +28,8 @@ public class ResistanceGameConfiguration : IEntityTypeConfiguration<ResistanceGa
         builder.ComplexProperty(
             x => x.DefectorDeck,
             deck => deck.Property(x => x.Cards).HasColumnName("DefectorDeck"));
+        // The sweep that ends the windows that ran out asks for the games that have a deadline
+        builder.HasIndex(x => x.PlotWindowDeadline);
         builder
             .HasOne<Session>()
             .WithOne()

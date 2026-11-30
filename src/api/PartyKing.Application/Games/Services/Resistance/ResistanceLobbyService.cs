@@ -64,6 +64,13 @@ public interface IResistanceLobbyService
         Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Host or admin: sets the timeout of the plot card windows of this game (null takes the site-wide value, 0 switches
+    /// it off). NotFound without a game, Conflict once the game has started, Validation for a value out of range.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and, when <paramref name="sides"/> is given, chooses
     /// which sides get a Reverser and <paramref name="spyKnowsSpies"/> whether a spy Reverser and the other spies know
     /// each other. NotFound without a game, Conflict once the game has started.
@@ -247,6 +254,21 @@ internal class ResistanceLobbyService : IResistanceLobbyService
             cancellationToken);
     }
 
+    public Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            () => _games.UpdateAsync(
+                sessionId,
+                nameof(SetPlotWindowTimeoutAsync),
+                ResistanceOutcome.NoGame,
+                game => game.SetPlotWindowTimeout(seconds),
+                cancellationToken),
+            cancellationToken);
+    }
+
     public Task<ErrorOr<ResistanceGameDto>> SetReverserAsync(
         Guid sessionId,
         bool enabled,
@@ -350,8 +372,8 @@ internal class ResistanceLobbyService : IResistanceLobbyService
         return Result.Deleted;
     }
 
-    private static ResistanceGameDto View(ResistanceGame game, GameCaller caller)
+    private ResistanceGameDto View(ResistanceGame game, GameCaller caller)
     {
-        return ResistanceGameViewBuilder.Build(game, ResistanceGameLobby.PlayerOf(game, caller));
+        return ResistanceGameViewBuilder.Build(game, ResistanceGameLobby.PlayerOf(game, caller), _lobby.Now);
     }
 }

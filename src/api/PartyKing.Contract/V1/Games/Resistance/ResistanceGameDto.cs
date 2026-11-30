@@ -146,6 +146,12 @@ public class ResistanceGameDto
     /// </summary>
     public IReadOnlyList<Guid> LeaderWindowPassedPlayerIds { get; set; } = [];
 
+    /// <summary>
+    /// While a plot card window waits for the players who hold a card and has a timeout: the seconds left until it ends
+    /// by itself (0 until the server notices). Public, and null outside a window or without a timeout.
+    /// </summary>
+    public int? PlotWindowSecondsLeft { get; set; }
+
     /// <summary>The mission cards the caller looked at with Keeping a Close Eye this mission.</summary>
     public IReadOnlyList<ResistanceMissionPeekDto> YourPeeks { get; set; } = [];
 

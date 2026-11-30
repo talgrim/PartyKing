@@ -181,4 +181,10 @@ public enum ResistanceFailure
 
     /// <summary>With 5 players the Body Guard needs Deep Cover or False Commander.</summary>
     BodyGuardNeedsCover,
+
+    /// <summary>The timeout of the plot card windows is set only before the game starts.</summary>
+    PlotWindowTimeoutLocked,
+
+    /// <summary>The timeout is neither 0 (off) nor between the minimum and the maximum number of seconds.</summary>
+    InvalidPlotWindowTimeout,
 }

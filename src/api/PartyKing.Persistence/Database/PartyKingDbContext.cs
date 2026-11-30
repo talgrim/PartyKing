@@ -9,6 +9,7 @@ using PartyKing.Domain.Entities.Lyrics;
 using PartyKing.Domain.Entities.Playlists;
 using PartyKing.Domain.Entities.Queue;
 using PartyKing.Domain.Entities.Sessions;
+using PartyKing.Domain.Entities.Site;
 using PartyKing.Domain.Entities.Slideshow;
 using PartyKing.Domain.Entities.Spotify;
 
@@ -117,4 +118,5 @@ public class PartyKingDbContextBase : DbContext
     public DbSet<ResistancePlayer> ResistancePlayers { get; set; } = null!;
     public DbSet<ResistanceMissionResult> ResistanceMissionResults { get; set; } = null!;
     public DbSet<ResistancePlotCard> ResistancePlotCards { get; set; } = null!;
+    public DbSet<SiteSettings> SiteSettings { get; set; } = null!;
 }
