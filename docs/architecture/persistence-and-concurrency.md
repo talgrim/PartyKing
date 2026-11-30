@@ -18,6 +18,11 @@
 - Every write goes through its `SaveAsync`, which drops the shared reads once the commit is done, so a read that started before a write is never handed to a caller who starts asking after the write returned (a caller overlapping the commit itself may still join the older read). A finished read removes only its own entry from the dictionary, never a newer read's.
 - The write lock around game actions is described in `../games/games-lobby.md`.
 
+## Site settings and sweeps
+
+- `SiteSettings` is a single-row table (`Id` is always 1); a site without a row uses `SiteSettings.Defaults()`. `SiteSettingsRepository` creates the row on the first change and retries once when two saves race to insert it. It has no metered decorator: it is read once and then served from memory by `ISiteSettingsService`.
+- A Resistance game that has a plot card window with a timeout has `PlotWindowDeadline` (indexed). The Infrastructure `ResistanceGamesRepository.UpdateAsync` arms the window in the same save as the action that opened it, and `PlotWindowWorker` ends the expired ones every 5 s through the same `UpdateAsync` (so under the session write lock). Details: "Timeout" in `games/resistance-implementation.md`.
+
 ## Metrics
 
 - Meters: `PartyKing.API` (`ActionMetricsFilter` times every controller action; `AuthorizationMetrics` times cookie auth and session access), `PartyKing.Infrastructure` and `PartyKing.Infrastructure.Spotify` (`MeteredSpotifyIntegrationClient`). Durations are in milliseconds; the thread pool, request and repository durations are in the runtime and PartyKing meters.
