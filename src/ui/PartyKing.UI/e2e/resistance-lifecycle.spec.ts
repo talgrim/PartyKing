@@ -33,21 +33,35 @@ test('a finished game can be restarted with the same players and a fresh deal', 
   }
 });
 
-test('ending the game asks first and then sends everybody away', async ({ createSession, openAdmin, openGuest }) => {
+test('ending the game keeps the lobby, and closing the lobby asks first and then sends everybody away', async ({
+  createSession,
+  openAdmin,
+  openGuest,
+}) => {
   const session = await createSession();
   const { admin, guests } = await startResistanceGame(session, { openAdmin, openGuest });
 
+  // A game being played cannot be closed with its lobby
+  await expect(admin.getByRole('button', { name: 'Close lobby' })).toBeHidden();
   await admin.getByRole('button', { name: 'End game' }).click();
-  const dialog = admin.getByRole('dialog', { name: 'End the game?' });
-  await expect(dialog).toBeVisible();
+  const endDialog = admin.getByRole('dialog', { name: 'End the game?' });
+  await expect(endDialog).toBeVisible();
 
   // Cancelling keeps the game
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await expect(dialog).toBeHidden();
+  await endDialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(endDialog).toBeHidden();
   await expect(admin.getByRole('status')).toBeVisible();
 
+  // Ending it returns to the lobby, which stays for everybody
   await admin.getByRole('button', { name: 'End game' }).click();
-  await dialog.getByRole('button', { name: 'End game' }).click();
+  await endDialog.getByRole('button', { name: 'End game' }).click();
+  await expect(admin.getByRole('button', { name: 'Start game' })).toBeVisible();
+  await expect(admin).toHaveURL(new RegExp(`/s/${session.id}/games/resistance`));
+
+  await admin.getByRole('button', { name: 'Close lobby' }).click();
+  const closeDialog = admin.getByRole('dialog', { name: 'Close the lobby?' });
+  await expect(closeDialog).toBeVisible();
+  await closeDialog.getByRole('button', { name: 'Close lobby' }).click();
 
   await expect(admin).toHaveURL(`/s/${session.id}/games`);
   for (const guest of guests.values()) {

@@ -608,6 +608,7 @@
       "hideLog": "Hide log",
       "restart": "Restart game",
       "end": "End game",
+      "close": "Close lobby",
       "start": "Start game",
       "startNeeds": "At least {{min}} players are needed",
       "refreshRules": "Refresh rules",
@@ -650,8 +651,10 @@
       "playerCount": "{{current}}/{{max}} players",
       "rules": "Rules",
       "rulesTitle": "Resistance rules",
-      "endTitle": "End the game?",
-      "endBody": "The players are sent away and the game can't be resumed. A new one can be created afterwards.",
+      "abortTitle": "End the game?",
+      "abortBody": "The current game is dropped, but the lobby stays: the players, rules and modules are kept, so you can change them and start again.",
+      "closeTitle": "Close the lobby?",
+      "closeBody": "The players are sent away and the game can't be resumed. A new one can be created afterwards.",
       "iconGuide": "Icon guide"
     },
     "errors": {
@@ -670,7 +673,8 @@
       "missionCard": "Could not play the mission card.",
       "next": "Could not move on.",
       "restart": "Could not restart the game.",
-      "end": "Could not end the game.",
+      "abort": "Could not end the game.",
+      "close": "Could not close the lobby.",
       "examine": "Could not examine the player.",
       "confirmInquisition": "Could not confirm.",
       "assassinate": "Could not name the player."

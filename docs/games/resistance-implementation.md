@@ -27,7 +27,7 @@ The game rules (Polish) are in `resistance-rules.md` next to this file; card tex
 - Lobby endpoints:
   - `GET` — host, admin and joined players; guests who unlocked the session observe once the game is open (404 before).
   - `GET lobby` → `{createdAt, isOpen, isStarted, joined}`. `IResistanceGamesRepository.GetLobbyAsync(sessionId, playerId, playerStamp)` projects those fields with one `AsNoTracking` query into a `ResistanceLobbyState` (null without a game) and does not use the shared read, because every tab asks for the lobby on its pushes (it shows as `operation="GetLobbyAsync"` in the repository histogram). `joined` follows `GameLobby.IsPlayer`: the host and admins are not players by role.
-  - `POST` create (host or admin, 409 when one exists), `POST open` (host or admin, idempotent), `POST join` (`session-join` rate limit), `DELETE players/{id}`, `PUT players/order`, `DELETE` (end).
+  - `POST` create (host or admin, 409 when one exists), `POST open` (host or admin, idempotent), `POST join` (`session-join` rate limit), `DELETE players/{id}`, `PUT players/order`, `DELETE` (closes the lobby: deletes the game with its players, in any phase; the UI offers it only while no game is being played, see Restart).
 - Pushes: `ResistanceChanged` (every action) and `ResistanceOpened`; the UI revalidates `resistanceKey` / `resistanceLobbyKey`.
 
 ## Services
@@ -35,7 +35,7 @@ The game rules (Polish) are in `resistance-rules.md` next to this file; card tex
 `Application/Games/Services/Resistance` has five scoped services that match the controllers:
 
 - `IResistanceLobbyService`: get, lobby, create, open, join, rules, plot-cards, plot window timeout, Inquisitor and Blind Spies switches, kick, reorder, end.
-- `IResistanceRoundService`: start, restart, team, vote, mission card, continue.
+- `IResistanceRoundService`: start, restart, abort, team, vote, mission card, continue.
 - `IResistancePlotCardService`: deal, play, confirm, take responsibility, take lead, peek, no confidence, pass window.
 - `IResistanceInquisitorService`: examine, confirm.
 - `IResistanceAssassinService`: name the Commander (`AssassinateAsync`); the module switch is `IResistanceLobbyService.SetAssassinAsync`.
@@ -92,6 +92,11 @@ The game rules (Polish) are in `resistance-rules.md` next to this file; card tex
 
 - `POST restart` (host or admin) sends a finished game back to the open lobby with the same players and rules snapshot. `ResistanceGame.Restart` needs `Phase == GameOver`, or `Assassination` so an absent Assassin never strands a game (409 `NotOver`; 409 `NotStarted` before the start; 404 without a game), clears mission results, votes, team, cards, roles and leader through `ResistanceDealer.Reset` (mission 1, no rejections, no winner, seat releases cleared) and sets `StartedAt` to null.
 - The lobby rules apply again: more players can join (the game stays open), plot cards can be switched and "Start game" deals again. `SetPlotCardsAsync` is allowed until the game starts (open or not); refreshing the rules still needs a game that is not open. UI: "Restart game" in `ResistanceManagerControls`, only in `GameOver` and `Assassination`.
+
+### Abort and closing the lobby
+
+- `POST abort` (host or admin) drops a game that is being played, in any phase, and returns to the open lobby exactly as `Restart` does (`ResistanceGame.Abort` and `Restart` share `ReturnToLobby`, so the players, rules and module switches stay and the same `ResistanceRestarted` is raised; the host can enable a forgotten module and start again). 409 `NotStarted` before the start, 404 without a game. Nothing is kept of the dropped game.
+- `DELETE` closes the lobby (the game row and its players are deleted, everyone is sent away, a new game has to be created). The backend allows it in every phase; the UI decides when to offer it. `ResistanceManagerControls` shows "Zakończ grę" (`abort`, confirmed, the lobby stays) while a game is being played (started and not in `GameOver` or `Assassination`) and "Zamknij lobby" (`DELETE`, confirmed) in every other case: before the start and once the game is over, next to "Zagraj ponownie".
 
 ## Plot cards (add-on)
 

@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
   playResistanceMissionCard: vi.fn(),
   continueResistance: vi.fn(),
   restartResistance: vi.fn(),
+  abortResistance: vi.fn(),
   endResistance: vi.fn(),
   setResistanceSeatReleased: vi.fn(),
 }));
@@ -71,6 +72,7 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
     playResistanceMissionCard: mocks.playResistanceMissionCard,
     continueResistance: mocks.continueResistance,
     restartResistance: mocks.restartResistance,
+    abortResistance: mocks.abortResistance,
     endResistance: mocks.endResistance,
     setResistanceSeatReleased: mocks.setResistanceSeatReleased,
   },
@@ -103,7 +105,13 @@ const lobby = (names: string[], isOpen = false) => ({
   requiredFails: null as number | null,
   playedMissionPlayerIds: [] as string[],
   yourMissionCard: null as string | null,
-  missionResults: [] as { missionNumber: number; succeeded: boolean; failCount: number; reverseCount: number; teamPlayerIds: string[] }[],
+  missionResults: [] as {
+    missionNumber: number;
+    succeeded: boolean;
+    failCount: number;
+    reverseCount: number;
+    teamPlayerIds: string[];
+  }[],
   yourPlotCards: [] as unknown[],
   plotCardCounts: [] as unknown[],
   opinionMakerPlayerIds: [] as string[],
@@ -123,7 +131,9 @@ const lobby = (names: string[], isOpen = false) => ({
     playerCounts: [5, 6, 7, 8, 9, 10].map((playerCount) => ({
       playerCount,
       spies: Math.ceil(playerCount / 3),
-      teamSizes: ({ 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4] } as Record<number, number[]>)[playerCount] ?? [3, 4, 4, 5, 5],
+      teamSizes: ({ 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4] } as Record<number, number[]>)[
+        playerCount
+      ] ?? [3, 4, 4, 5, 5],
       requiredFails: [1, 1, 1, playerCount >= 7 ? 2 : 1, 1],
     })),
     plotCardsEnabled: false,
@@ -176,6 +186,7 @@ describe('Resistance', () => {
     mocks.getResistancePresence.mockResolvedValue({ onlinePlayerIds: [] });
     vi.mocked(useSessionMusicHub).mockClear();
     mocks.restartResistance.mockReset();
+    mocks.abortResistance.mockReset();
     mocks.openResistance.mockReset();
     mocks.startResistance.mockReset();
     mocks.refreshResistanceRules.mockReset();
@@ -211,7 +222,9 @@ describe('Resistance', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Rules' }));
     const dialog = await screen.findByRole('dialog');
-    const buttons = within(dialog).getAllByRole('button').map((button) => button.textContent);
+    const buttons = within(dialog)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
     expect(buttons.indexOf('Icon guide')).toBe(buttons.indexOf('Close') - 1);
     await userEvent.click(within(dialog).getByRole('button', { name: 'Icon guide' }));
 
@@ -514,17 +527,24 @@ describe('Resistance', () => {
   it('warns in the settings and does not start when the Body Guard has no cover at five players', async () => {
     const game = lobby(['A', 'B', 'C', 'D', 'E'], true);
     mocks.role = { isHost: true, isAdmin: false };
-    mocks.getResistance.mockResolvedValue({ ...game, rules: { ...game.rules, assassinEnabled: true, bodyGuardEnabled: true } });
+    mocks.getResistance.mockResolvedValue({
+      ...game,
+      rules: { ...game.rules, assassinEnabled: true, bodyGuardEnabled: true },
+    });
     renderPage();
 
     await userEvent.click(await screen.findByRole('button', { name: 'Game settings' }));
     const dialog = await screen.findByRole('dialog', { name: 'Game settings' });
-    expect(await within(dialog).findByText('With 5 players the Body Guard needs Deep Cover or the False Commander.')).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('With 5 players the Body Guard needs Deep Cover or the False Commander.'),
+    ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Start game' }));
 
     expect(mocks.startResistance).not.toHaveBeenCalled();
-    expect(await screen.findByText('With 5 players the Body Guard needs Deep Cover or the False Commander.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('With 5 players the Body Guard needs Deep Cover or the False Commander.'),
+    ).toBeInTheDocument();
   });
 
   it('tells the host why the server refused to start, and keeps the plain message for other failures', async () => {
@@ -537,7 +557,9 @@ describe('Resistance', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Start game' }));
     expect(
-      await screen.findByText('Could not start the game. With 5 players the Body Guard needs Deep Cover or the False Commander.'),
+      await screen.findByText(
+        'Could not start the game. With 5 players the Body Guard needs Deep Cover or the False Commander.',
+      ),
     ).toBeInTheDocument();
 
     mocks.startResistance.mockRejectedValueOnce(new Error('boom'));
@@ -685,35 +707,105 @@ describe('Resistance', () => {
     expect(await screen.findByText(page)).toBeInTheDocument();
   });
 
-  it('lets the host end the game after confirming, then returns to the games', async () => {
+  it('lets the host close the lobby after confirming, then returns to the games', async () => {
     mocks.role = { isHost: true, isAdmin: false };
     mocks.endResistance.mockResolvedValue(undefined);
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'End game' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Close lobby' }));
     expect(mocks.endResistance).not.toHaveBeenCalled();
-    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'End game' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close lobby' }));
 
     expect(mocks.endResistance).toHaveBeenCalledWith('session-1');
     expect(await screen.findByText('Games page')).toBeInTheDocument();
   });
 
-  it('keeps the game when the end is cancelled, and gives guests no End button', async () => {
+  it('keeps the lobby when closing it is cancelled', async () => {
     mocks.getResistance.mockResolvedValue(lobby(['Ala'], true));
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'End game' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Close lobby' }));
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(mocks.endResistance).not.toHaveBeenCalled();
   });
 
-  it('gives guests no End button', async () => {
+  it('gives guests neither End game nor Close lobby', async () => {
     mocks.role = { isHost: false, isAdmin: false };
     mocks.getResistance.mockResolvedValue(lobby(['Ala'], true));
     renderPage();
 
     await screen.findByRole('list', { name: 'Players' });
     expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Close lobby' })).not.toBeInTheDocument();
+  });
+
+  const five = ['Ala', 'Ola', 'Ela', 'Ula', 'Ewa'];
+
+  it('ends a game being played after confirming and goes back to the lobby, which stays open', async () => {
+    mocks.role = { isHost: true, isAdmin: false };
+    mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null }));
+    mocks.abortResistance.mockImplementation(async () => {
+      // the server now answers with the open lobby, also to the refetch that follows
+      mocks.getResistance.mockResolvedValue(lobby(five, true));
+      return lobby(five, true);
+    });
+    renderPage('/s/session-1/games/resistance?tv=1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'End game' }));
+    expect(mocks.abortResistance).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('End the game?')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'End game' }));
+
+    expect(mocks.abortResistance).toHaveBeenCalledWith('session-1');
+    expect(mocks.endResistance).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: 'Start game' }, { timeout: 5000 })).toBeEnabled();
+    expect(screen.queryByText('Games page')).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Close lobby' })).toBeInTheDocument();
+  });
+
+  it('keeps the game being played when ending it is cancelled', async () => {
+    mocks.role = { isHost: true, isAdmin: false };
+    mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null }));
+    renderPage('/s/session-1/games/resistance?tv=1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'End game' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(mocks.abortResistance).not.toHaveBeenCalled();
+  });
+
+  it('offers no way to close the lobby while a game is being played', async () => {
+    mocks.role = { isHost: true, isAdmin: false };
+    mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null }));
+    renderPage('/s/session-1/games/resistance?tv=1');
+
+    await screen.findByRole('button', { name: 'End game' });
+    expect(screen.queryByRole('button', { name: 'Close lobby' })).not.toBeInTheDocument();
+  });
+
+  it.each(['GameOver', 'Assassination'])(
+    'offers to close the lobby, not to end the game, in the phase %s',
+    async (phase) => {
+      mocks.role = { isHost: true, isAdmin: false };
+      mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null, phase }));
+      renderPage('/s/session-1/games/resistance?tv=1');
+
+      expect(await screen.findByRole('button', { name: 'Close lobby' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+    },
+  );
+
+  it('says so when the game could not be ended', async () => {
+    mocks.role = { isHost: true, isAdmin: false };
+    mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null }));
+    mocks.abortResistance.mockRejectedValue(new Error('boom'));
+    renderPage('/s/session-1/games/resistance?tv=1');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'End game' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'End game' }));
+
+    expect(await screen.findByText('Could not end the game.')).toBeInTheDocument();
   });
 
   it('describes the phase above the board', async () => {
@@ -868,7 +960,9 @@ describe('Resistance', () => {
       renderPage();
 
       // The latest card is beside the phase banner, so it is there without opening the board
-      expect(await screen.findByRole('img', { name: 'Latest switch card (mission 4): Change Allegiance' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('img', { name: 'Latest switch card (mission 4): Change Allegiance' }),
+      ).toBeInTheDocument();
       expect(screen.queryByRole('img', { name: 'Mission 4: Change Allegiance' })).not.toBeInTheDocument();
 
       await userEvent.click(await screen.findByRole('button', { name: 'Board' }));
@@ -909,7 +1003,12 @@ describe('Resistance', () => {
 
     it('lists the spies for a spy Reverser who takes part in the reveal', async () => {
       mocks.role = { isHost: false, isAdmin: false };
-      const game = started(five, { yourPlayerId: 'p0', yourRole: 'Spy', yourCharacter: 'Reverser', fellowSpies: ['p3'] });
+      const game = started(five, {
+        yourPlayerId: 'p0',
+        yourRole: 'Spy',
+        yourCharacter: 'Reverser',
+        fellowSpies: ['p3'],
+      });
       mocks.getResistance.mockResolvedValue({ ...game, rules: { ...game.rules, reverserEnabled: true } });
       renderPage();
 
@@ -926,7 +1025,9 @@ describe('Resistance', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'Board' }));
       const seats = await screen.findByRole('list', { name: 'Players' });
-      const mine = within(seats).getAllByRole('listitem').find((item) => item.textContent?.includes('You'));
+      const mine = within(seats)
+        .getAllByRole('listitem')
+        .find((item) => item.textContent?.includes('You'));
       expect(mine).toHaveTextContent('C');
       expect(container.textContent).not.toMatch(/^0/);
       expect(screen.queryByText('0')).not.toBeInTheDocument();
@@ -1012,7 +1113,10 @@ describe('Resistance', () => {
 
       mocks.role = { isHost: false, isAdmin: true };
       renderPage();
-      expect(await screen.findByRole('link', { name: 'Dev: all players' })).toHaveAttribute('href', '/dev/s/session-1/resistance');
+      expect(await screen.findByRole('link', { name: 'Dev: all players' })).toHaveAttribute(
+        'href',
+        '/dev/s/session-1/resistance',
+      );
     });
 
     it('shows a player both views side by side on a wide screen, and the switch only picks the board or the queue', async () => {
@@ -1070,9 +1174,15 @@ describe('Resistance', () => {
 
       await screen.findByRole('list', { name: 'Players' });
       expect(screen.queryByRole('button', { name: 'Queue' })).not.toBeInTheDocument();
-      expect(useSessionMusicHub).toHaveBeenLastCalledWith('session-1', true, undefined, ['resistance', 'resistanceLobby'], {
-        presence: true,
-      });
+      expect(useSessionMusicHub).toHaveBeenLastCalledWith(
+        'session-1',
+        true,
+        undefined,
+        ['resistance', 'resistanceLobby'],
+        {
+          presence: true,
+        },
+      );
     });
 
     it('opens the queue in a dialog from the TV navigation of a manager who is not playing', async () => {
@@ -1123,7 +1233,13 @@ describe('Resistance', () => {
 
     it('lets the holder of the token examine a player who never held it', async () => {
       mocks.getResistance.mockResolvedValue(
-        inquisition({ inquisitorPlayerId: 'p2', pastInquisitorPlayerIds: ['p2'], inquisitionExaminerPlayerId: null, inquisitionExaminedPlayerId: null, yourInquisition: null }),
+        inquisition({
+          inquisitorPlayerId: 'p2',
+          pastInquisitorPlayerIds: ['p2'],
+          inquisitionExaminerPlayerId: null,
+          inquisitionExaminedPlayerId: null,
+          yourInquisition: null,
+        }),
       );
       mocks.examineResistancePlayer.mockResolvedValue(joined());
       renderPage();
@@ -1178,9 +1294,11 @@ describe('Resistance', () => {
         expect(await screen.findByText('Could not name the player.')).toBeInTheDocument();
       });
 
-      it('gives the TV tab neither the panel nor the Commander\'s spies', async () => {
+      it("gives the TV tab neither the panel nor the Commander's spies", async () => {
         mocks.role = { isHost: true, isAdmin: false };
-        mocks.getResistance.mockResolvedValue(assassination({ yourRole: 'Resistance', yourCharacter: 'Commander', fellowSpies: ['p0', 'p3'] }));
+        mocks.getResistance.mockResolvedValue(
+          assassination({ yourRole: 'Resistance', yourCharacter: 'Commander', fellowSpies: ['p0', 'p3'] }),
+        );
         renderPage('/s/session-1/games/resistance?tv=1');
 
         await screen.findByRole('list', { name: 'Players' });
@@ -1279,7 +1397,7 @@ describe('Resistance', () => {
 
       const toggle = await screen.findByRole('button', { name: 'Controls' });
       expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close lobby' })).not.toBeInTheDocument();
 
       await userEvent.click(toggle);
       expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -1289,12 +1407,12 @@ describe('Resistance', () => {
       );
       expect(screen.getByRole('button', { name: 'Start game' })).toBeEnabled();
       expect(screen.getByRole('button', { name: 'Players' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'End game' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Close lobby' })).toBeInTheDocument();
       // The game is open already
       expect(screen.getByRole('button', { name: 'Open the game' })).toBeDisabled();
 
       await userEvent.click(toggle);
-      expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Close lobby' })).not.toBeInTheDocument();
     });
 
     describe('plot card log', () => {
@@ -1357,7 +1475,9 @@ describe('Resistance', () => {
         renderPage('/s/session-1/games/resistance?tv=1');
 
         expect(await screen.findByRole('img', { name: 'Mission 3: Change Allegiance' })).toBeInTheDocument();
-        expect(screen.getByRole('img', { name: 'Latest switch card (mission 3): Change Allegiance' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('img', { name: 'Latest switch card (mission 3): Change Allegiance' }),
+        ).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Show your role' })).not.toBeInTheDocument();
         expect(screen.queryByText(/The other Defector is/)).not.toBeInTheDocument();
       });
@@ -1398,8 +1518,7 @@ describe('Resistance', () => {
   });
   describe('team selection', () => {
     const five = ['A', 'B', 'C', 'D', 'E'];
-    const leading = (extra: object = {}) =>
-      started(five, { yourPlayerId: 'p1', yourRole: 'Resistance', ...extra });
+    const leading = (extra: object = {}) => started(five, { yourPlayerId: 'p1', yourRole: 'Resistance', ...extra });
 
     beforeEach(() => {
       mocks.role = { isHost: false, isAdmin: false };
@@ -1463,7 +1582,11 @@ describe('Resistance', () => {
       renderPage('/s/session-1/games/resistance?tv=1');
 
       const team = await screen.findByRole('region', { name: 'Team' });
-      expect(within(team).getAllByRole('listitem').map((item) => item.getAttribute('title'))).toEqual(['A', 'D']);
+      expect(
+        within(team)
+          .getAllByRole('listitem')
+          .map((item) => item.getAttribute('title')),
+      ).toEqual(['A', 'D']);
       expect(within(team).getByText('Team for mission 1')).toBeInTheDocument();
     });
 
@@ -1533,7 +1656,9 @@ describe('Resistance', () => {
       await userEvent.click(await screen.findByRole('button', { name: 'Approve' }));
 
       expect(mocks.voteResistanceTeam).toHaveBeenCalledWith('session-1', true);
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-pressed', 'true'));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-pressed', 'true'),
+      );
     });
 
     it('lets the vote be changed after it was cast', async () => {
@@ -1561,7 +1686,9 @@ describe('Resistance', () => {
     });
 
     it('marks who has voted without showing how', async () => {
-      mocks.getResistance.mockResolvedValue(voting({ yourPlayerId: null, yourRole: null, votedPlayerIds: ['p0', 'p3'] }));
+      mocks.getResistance.mockResolvedValue(
+        voting({ yourPlayerId: null, yourRole: null, votedPlayerIds: ['p0', 'p3'] }),
+      );
       renderPage();
 
       const list = await screen.findByRole('list', { name: 'Players' });
@@ -1580,7 +1707,7 @@ describe('Resistance', () => {
       expect(screen.getByText(/was rejected \(for: 2, against: 3\)/)).toBeInTheDocument();
     });
 
-    it('shows each voter\'s card with their name next to the team on the TV view', async () => {
+    it("shows each voter's card with their name next to the team on the TV view", async () => {
       mocks.role = { isHost: true, isAdmin: false };
       mocks.getResistance.mockResolvedValue(rejected({ yourPlayerId: null, yourRole: null }));
       renderPage('/s/session-1/games/resistance?tv=1');
@@ -1595,7 +1722,13 @@ describe('Resistance', () => {
     it('keeps the votes on the TV view while the mission is played and drops them once it is over', async () => {
       mocks.role = { isHost: true, isAdmin: false };
       mocks.getResistance.mockResolvedValue(
-        rejected({ yourPlayerId: null, yourRole: null, voteApproved: true, phase: 'PlayingMission', teamPlayerIds: ['p0', 'p1'] }),
+        rejected({
+          yourPlayerId: null,
+          yourRole: null,
+          voteApproved: true,
+          phase: 'PlayingMission',
+          teamPlayerIds: ['p0', 'p1'],
+        }),
       );
       const view = renderPage('/s/session-1/games/resistance?tv=1');
       expect(await screen.findByRole('region', { name: 'Votes' })).toBeInTheDocument();
@@ -1694,7 +1827,9 @@ describe('Resistance', () => {
       });
 
       it('takes the Fail card from a spy who is a Reverser', async () => {
-        mocks.getResistance.mockResolvedValue(reversers({ yourRole: 'Spy', yourCharacter: 'Reverser', fellowSpies: [] }));
+        mocks.getResistance.mockResolvedValue(
+          reversers({ yourRole: 'Spy', yourCharacter: 'Reverser', fellowSpies: [] }),
+        );
         renderPage();
 
         expect(await screen.findByRole('button', { name: 'Reverse' })).toBeEnabled();
@@ -1702,7 +1837,9 @@ describe('Resistance', () => {
       });
 
       it('shows the Reverse card to the other players too, but disabled', async () => {
-        mocks.getResistance.mockResolvedValue(reversers({ yourRole: 'Spy', yourCharacter: 'Standard', fellowSpies: [] }));
+        mocks.getResistance.mockResolvedValue(
+          reversers({ yourRole: 'Spy', yourCharacter: 'Standard', fellowSpies: [] }),
+        );
         renderPage();
 
         expect(await screen.findByRole('button', { name: 'Fail' })).toBeEnabled();
@@ -1782,7 +1919,14 @@ describe('Resistance', () => {
     it('lets a manager restart the game once it is over', async () => {
       mocks.role = { isHost: true, isAdmin: false };
       mocks.getResistance.mockResolvedValue(
-        rejected({ yourPlayerId: null, yourRole: null, phase: 'GameOver', winner: 'Spy', rejectedTeams: 5, revealedRoles: [] }),
+        rejected({
+          yourPlayerId: null,
+          yourRole: null,
+          phase: 'GameOver',
+          winner: 'Spy',
+          rejectedTeams: 5,
+          revealedRoles: [],
+        }),
       );
       mocks.restartResistance.mockImplementation(async () => {
         // the server now answers with the restarted lobby, also to the refetch that follows
@@ -1801,7 +1945,9 @@ describe('Resistance', () => {
 
     it('lets a manager restart a game that waits for the Assassin', async () => {
       mocks.role = { isHost: true, isAdmin: false };
-      mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null, phase: 'Assassination' }));
+      mocks.getResistance.mockResolvedValue(
+        started(five, { yourPlayerId: null, yourRole: null, phase: 'Assassination' }),
+      );
       renderPage('/s/session-1/games/resistance?tv=1');
 
       await userEvent.click(await screen.findByRole('button', { name: 'Restart game' }));
@@ -1858,7 +2004,7 @@ describe('Resistance, returning to a started game', () => {
     mocks.getResistance.mockResolvedValue(lobby(five, true));
     const { unmount } = renderPage();
 
-    await screen.findByRole('button', { name: 'End game' });
+    await screen.findByRole('button', { name: 'Close lobby' });
     expect(screen.queryByRole('button', { name: 'Free a seat' })).not.toBeInTheDocument();
     unmount();
 
@@ -1891,7 +2037,10 @@ describe('Resistance, returning to a started game', () => {
     await userEvent.click(screen.getByRole('button', { name: 'refetch' }));
 
     expect(await screen.findByText(/no longer a player/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Return to the game' })).toHaveAttribute('href', '/s/session-1/games/resistance/join');
+    expect(screen.getByRole('link', { name: 'Return to the game' })).toHaveAttribute(
+      'href',
+      '/s/session-1/games/resistance/join',
+    );
   });
 
   it('says nothing to a plain observer', async () => {
