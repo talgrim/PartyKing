@@ -80,6 +80,44 @@ public class ResistanceControllerTests
         Assert.Equal((_sessionId, seconds), (call.SessionId, call.Seconds));
     }
 
+    [Theory]
+    [InlineData(ResistanceSpyPickingDto.Default)]
+    [InlineData(ResistanceSpyPickingDto.Karmic)]
+    public async Task SetSpyPicking_PassesTheChoiceToTheLobbyService_AndAnswersWithTheGame(ResistanceSpyPickingDto picking)
+    {
+        var game = Game();
+        _lobbyService.SpyPickingResult = game;
+
+        var result = await _lifecycle.SetSpyPicking(
+            _sessionId, new ResistanceSpyPickingRequestDto(picking), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastSpyPicking!.Value;
+        Assert.Equal((_sessionId, picking), (call.SessionId, call.SpyPicking));
+    }
+
+    [Fact]
+    public async Task SetSpyPicking_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.SpyPickingResult = Error.Conflict("Resistance.RulesLocked", "Locked");
+
+        var result = await _lifecycle.SetSpyPicking(
+            _sessionId, new ResistanceSpyPickingRequestDto(ResistanceSpyPickingDto.Karmic), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public void SetSpyPicking_IsASessionRoute_ForPutOnTheRulesPath()
+    {
+        var method = typeof(ResistanceController).GetMethod(nameof(ResistanceController.SetSpyPicking))!;
+
+        Assert.NotNull(method.GetCustomAttribute<RequireSessionAccessAttribute>());
+        Assert.Equal(
+            "rules/spy-picking",
+            Assert.IsType<HttpPutAttribute>(method.GetCustomAttributes<HttpMethodAttribute>().Single()).Template);
+    }
+
     [Fact]
     public async Task SetPlotWindowTimeout_TurnsARefusalIntoAProblem()
     {
@@ -357,7 +395,7 @@ public class ResistanceControllerTests
         IsOpen = true,
         MaxPlayers = 10,
         MissionNumber = 1,
-        Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false, null)
+        Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false, null, ResistanceSpyPickingDto.Default)
     };
 
     /// <summary>Only the player cookie of the Resistance game is read; the rest is not used by the controller.</summary>

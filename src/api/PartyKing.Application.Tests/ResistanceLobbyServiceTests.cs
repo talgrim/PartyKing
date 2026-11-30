@@ -146,6 +146,54 @@ public class ResistanceLobbyServiceTests : ResistanceServiceTestBase
         Assert.Equal(25, refreshed.Value.Rules.PlotWindowTimeoutSeconds);
     }
 
+    [Fact]
+    public async Task SpyPicking_IsTheDefaultInTheGame_AndIsSetByAManager()
+    {
+        var created = await _lobbyService.CreateAsync(_id, Host, CancellationToken.None);
+        Assert.Equal(ResistanceSpyPickingDto.Default, created.Value.Rules.SpyPicking);
+
+        var karmic = await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Karmic, Host, CancellationToken.None);
+        Assert.Equal(ResistanceSpyPickingDto.Karmic, karmic.Value.Rules.SpyPicking);
+
+        var back = await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Default, Admin, CancellationToken.None);
+        Assert.Equal(ResistanceSpyPickingDto.Default, back.Value.Rules.SpyPicking);
+    }
+
+    [Fact]
+    public async Task SpyPicking_NeedsAGameAndAManager()
+    {
+        var guest = new GameCaller("guest", false);
+        var ct = CancellationToken.None;
+
+        Assert.Equal(ErrorOr.ErrorType.Forbidden, (await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Karmic, guest, ct)).FirstError.Type);
+        Assert.Equal(ErrorOr.ErrorType.NotFound, (await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Karmic, Host, ct)).FirstError.Type);
+    }
+
+    [Fact]
+    public async Task SpyPicking_IsLockedOnceTheGameStarts_AndFreeAgainAfterARestart()
+    {
+        await OpenGameAsync();
+        await JoinPlayersAsync(5);
+        await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Karmic, Host, CancellationToken.None);
+        await _roundService.StartAsync(_id, Host, CancellationToken.None);
+
+        var changed = await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Default, Host, CancellationToken.None);
+
+        Assert.Equal(ErrorOr.ErrorType.Conflict, changed.FirstError.Type);
+        Assert.Equal(ResistanceSpyPickingDto.Karmic, (await _lobbyService.GetAsync(_id, Host, CancellationToken.None)).Value.Rules.SpyPicking);
+    }
+
+    [Fact]
+    public async Task RefreshingRules_KeepsTheSpyPicking()
+    {
+        await _lobbyService.CreateAsync(_id, Host, CancellationToken.None);
+        await _lobbyService.SetSpyPickingAsync(_id, ResistanceSpyPickingDto.Karmic, Host, CancellationToken.None);
+
+        var refreshed = await _lobbyService.RefreshRulesAsync(_id, Host, CancellationToken.None);
+
+        Assert.Equal(ResistanceSpyPickingDto.Karmic, refreshed.Value.Rules.SpyPicking);
+    }
+
     [Theory]
     [InlineData(5, 1)]
     [InlineData(6, 1)]

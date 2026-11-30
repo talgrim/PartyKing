@@ -322,6 +322,32 @@ public class ResistanceGamesRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AGameThatEnds_SavesTheGamesSinceSpyOfEachPlayer_AndARestartKeepsThem()
+    {
+        await StartGameWithTeamAsync(5);
+        await VoteAsync(false, false, false, false, false);
+        for (var i = 1; i < 5; i++)
+        {
+            var current = await ReloadAsync();
+            var size = current.Rules.TeamSize(5, current.MissionNumber);
+            await SelectTeamAsync(current.LeaderPlayerId, _players.Take(size).ToList());
+            await VoteAsync(false, false, false, false, false);
+        }
+
+        var ended = await ReloadAsync();
+        Assert.Equal(ResistancePhase.GameOver, ended.Phase);
+        Assert.All(ended.Players.Where(x => x.InitialRole == ResistanceRole.Spy), x => Assert.Equal(0, x.GamesSinceSpy));
+        Assert.All(ended.Players.Where(x => x.InitialRole == ResistanceRole.Resistance), x => Assert.Equal(1, x.GamesSinceSpy));
+
+        await RestartAsync();
+
+        var restarted = await ReloadAsync();
+        Assert.Equal(
+            ended.Players.OrderBy(x => x.Order).Select(x => x.GamesSinceSpy),
+            restarted.Players.OrderBy(x => x.Order).Select(x => x.GamesSinceSpy));
+    }
+
+    [Fact]
     public async Task Restart_AfterTheGameEnded_ClearsTheResultsAndReturnsToTheLobby()
     {
         var ct = CancellationToken.None;

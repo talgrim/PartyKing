@@ -47,13 +47,15 @@ type StartOptions = {
   assassin?: boolean;
   /** Turns these optional characters of the Assassin module on too (this also turns the module on). */
   assassinCharacters?: AssassinCharacter[];
+  /** Switches the spy picking of the lobby to Karmic before the start. */
+  karmicSpies?: boolean;
 };
 
 /** The admin creates and opens a Resistance game, the guests join it and the admin starts it. */
 export async function startResistanceGame(
   session: CreatedSession,
   { openAdmin, openGuest }: Openers,
-  { players = 5, plotCards = false, inquisitor = false, blindSpies = false, reverser = false, defector = false, assassin = false, assassinCharacters = [] }: StartOptions = {},
+  { players = 5, plotCards = false, inquisitor = false, blindSpies = false, reverser = false, defector = false, assassin = false, assassinCharacters = [], karmicSpies = false }: StartOptions = {},
 ): Promise<ResistanceGameSetup> {
   const admin = await openAdmin(session);
   await admin.goto(`/s/${session.id}/games`);
@@ -84,6 +86,9 @@ export async function startResistanceGame(
   }
   await expect(admin.getByText(`${names.length}/10 players`)).toBeVisible();
 
+  if (karmicSpies) {
+    await chooseKarmicSpies(admin);
+  }
   if (plotCards) {
     await enableModule(admin, 'Plot cards');
   }
@@ -110,6 +115,18 @@ export async function startResistanceGame(
     await expect(guest.getByRole('button', { name: 'Show your role' })).toBeVisible();
   }
   return { session, admin, guests };
+}
+
+/** Chooses the Karmic spy picking in the "Game settings" dialog. It has to happen before the game starts. */
+export async function chooseKarmicSpies(admin: Page): Promise<void> {
+  await admin.getByRole('button', { name: 'Game settings' }).click();
+  const dialog = admin.getByRole('dialog', { name: 'Game settings' });
+  const select = dialog.getByRole('combobox', { name: 'How the spies are picked' });
+  await select.selectOption({ label: 'Karmic (a bit more likely after a long time as the Resistance)' });
+  // Controlled by the server state, so it only changes after the round trip
+  await expect(select).toHaveValue('Karmic');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
 }
 
 /** Turns an add-on on in the "Game settings" dialog. It has to happen before the game starts. */
