@@ -8,6 +8,7 @@ using PartyKing.Application.Queue.Services;
 using PartyKing.Application.Realtime;
 using PartyKing.Application.Sessions;
 using PartyKing.Application.Sessions.Services;
+using PartyKing.Application.Site.Services;
 using PartyKing.Application.Slideshow.Models;
 using PartyKing.Application.Slideshow.Services;
 using PartyKing.Application.Spotify.Services;
@@ -16,6 +17,7 @@ using PartyKing.Contract.V1.Games.Resistance;
 using PartyKing.Contract.V1.Lyrics;
 using PartyKing.Contract.V1.Player;
 using PartyKing.Contract.V1.Queue;
+using PartyKing.Contract.V1.Site;
 using PartyKing.Contract.V1.Slideshow;
 using PartyKing.Domain.Entities.Demo;
 using PartyKing.Domain.Entities.Playlists;
@@ -34,6 +36,26 @@ internal class FakeClock : IDateTimeProvider
     public DateTimeOffset UtcNow { get; set; } = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
     public void Advance(TimeSpan by) => UtcNow += by;
+}
+
+/// <summary>The site settings with a value the test sets; a change is kept like the real one does.</summary>
+internal class FakeSiteSettingsService : ISiteSettingsService
+{
+    public int PlotWindowTimeoutSeconds { get; set; } = 60;
+
+    public Task<SiteSettingsDto> GetAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(new SiteSettingsDto(PlotWindowTimeoutSeconds));
+
+    public Task<int> GetPlotWindowTimeoutSecondsAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(PlotWindowTimeoutSeconds);
+
+    public Task<ErrorOr<SiteSettingsDto>> ChangeAsync(
+        ChangeSiteSettingsRequestDto request, CancellationToken cancellationToken)
+    {
+        PlotWindowTimeoutSeconds = request.PlotWindowTimeoutSeconds;
+
+        return Task.FromResult<ErrorOr<SiteSettingsDto>>(new SiteSettingsDto(PlotWindowTimeoutSeconds));
+    }
 }
 
 /// <summary>Keeps the mails it is asked to send; with <see cref="Failure"/> set it refuses them, like a provider that is down.</summary>

@@ -17,9 +17,12 @@ namespace PartyKing.Contract.V1.Games.Resistance;
 /// <param name="DeepCoverEnabled">Assassin module, optional: a spy the Commander does not see.</param>
 /// <param name="BlindSpyEnabled">Assassin module, optional: a spy who knows no spy and is known to none.</param>
 /// <param name="FalseCommanderEnabled">Assassin module, optional: a spy the Body Guard takes for the Commander.</param>
+/// <param name="PlotWindowTimeoutSeconds">The timeout of the plot card windows set for this game: null takes the site-wide value, 0 switches it off.</param>
+/// <param name="SpyPicking">How the spies are picked when the game starts.</param>
 /// <param name="PlotCardsPerRound">How many plot cards the leader draws before each mission, at the current player count.</param>
 public record ResistanceRulesDto(
     IReadOnlyList<ResistanceCountRulesDto> PlayerCounts, bool PlotCardsEnabled, int PlotCardsPerRound,
     bool InquisitorEnabled, bool BlindSpiesEnabled, bool ReverserEnabled, ResistanceReverserSidesDto ReverserSides,
     bool ReverserSpyKnowsSpies, bool DefectorEnabled, bool DefectorsKnowEachOther,
-    bool AssassinEnabled, bool BodyGuardEnabled, bool DeepCoverEnabled, bool BlindSpyEnabled, bool FalseCommanderEnabled);
+    bool AssassinEnabled, bool BodyGuardEnabled, bool DeepCoverEnabled, bool BlindSpyEnabled, bool FalseCommanderEnabled,
+    int? PlotWindowTimeoutSeconds, ResistanceSpyPickingDto SpyPicking);

@@ -2,6 +2,8 @@ import { ReactNode, useState } from 'react';
 import { mutate as mutateGlobal } from 'swr';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { HideChromeButton } from '@/components/Layout/HideChromeButton';
+import { useHideChrome } from '@/components/Layout/useHideChrome';
 import { SessionPasswordForm } from '@/components/Music/SessionPasswordForm';
 import { sessionGamesPath, sessionPath, sessionRingoJoinPath } from '@/router/constants';
 import { HTTP_STATUS_CODE } from '@/service/constants';
@@ -51,6 +53,8 @@ export const Ringo = (): ReactNode => {
 
   const status = (error as { status?: number } | undefined)?.status;
   const canManage = isHost || isAdmin;
+  // The host and admins can hide the site bar and the navigation of the board; guests and players always keep them
+  const [chromeHidden, setChromeHidden] = useHideChrome(canManage);
   const yourTurn = game?.yourPlayerId != null && game.yourPlayerId === game.currentPlayerId;
   const canAct = canManage || yourTurn;
   const onTurn = game?.players.find((player) => player.id === game.currentPlayerId);
@@ -120,40 +124,45 @@ export const Ringo = (): ReactNode => {
 
   return (
     <div className="relative w-full h-[calc(100dvh-var(--site-bar-h))] bg-slate-800 text-slate-400">
+      {canManage && <HideChromeButton hidden={chromeHidden} onToggle={setChromeHidden} />}
       <nav className="absolute inset-x-0 top-0 h-[10%] pl-[max(10%,5rem)] pr-[10%] flex items-center gap-2">
-        {canManage ? (
-          <Link to={sessionGamesPath(sessionId)} className={navClass}>
-            {t('ringo.backToGames')}
-          </Link>
-        ) : (
-          <Link to={sessionPath(sessionId)} className={navClass}>
-            {t('common.backToSession')}
-          </Link>
-        )}
-        {game && canManage && (
-          <button type="button" onClick={() => setConfirmingEnd(true)} className={`${navClass} cursor-pointer`}>
-            {t('ringo.endGame')}
-          </button>
-        )}
-        {game && canManage && (
-          <button type="button" onClick={() => setManagingPlayers(true)} className={`${navClass} cursor-pointer`}>
-            {t('lobby.players')}
-          </button>
-        )}
-        {game && canOpen && (
-          <button
-            type="button"
-            onClick={() => void openGame()}
-            disabled={game.isOpen}
-            className={`${navClass} cursor-pointer disabled:opacity-50 disabled:cursor-default`}
-          >
-            {t('ringo.openGame')}
-          </button>
-        )}
-        {game && canManage && game.isOpen && game.yourPlayerId == null && (
-          <Link to={sessionRingoJoinPath(sessionId)} className={navClass}>
-            {t('ringo.joinAsPlayer')}
-          </Link>
+        {!chromeHidden && (
+          <>
+            {canManage ? (
+              <Link to={sessionGamesPath(sessionId)} className={navClass}>
+                {t('ringo.backToGames')}
+              </Link>
+            ) : (
+              <Link to={sessionPath(sessionId)} className={navClass}>
+                {t('common.backToSession')}
+              </Link>
+            )}
+            {game && canManage && (
+              <button type="button" onClick={() => setConfirmingEnd(true)} className={`${navClass} cursor-pointer`}>
+                {t('ringo.endGame')}
+              </button>
+            )}
+            {game && canManage && (
+              <button type="button" onClick={() => setManagingPlayers(true)} className={`${navClass} cursor-pointer`}>
+                {t('lobby.players')}
+              </button>
+            )}
+            {game && canOpen && (
+              <button
+                type="button"
+                onClick={() => void openGame()}
+                disabled={game.isOpen}
+                className={`${navClass} cursor-pointer disabled:opacity-50 disabled:cursor-default`}
+              >
+                {t('ringo.openGame')}
+              </button>
+            )}
+            {game && canManage && game.isOpen && game.yourPlayerId == null && (
+              <Link to={sessionRingoJoinPath(sessionId)} className={navClass}>
+                {t('ringo.joinAsPlayer')}
+              </Link>
+            )}
+          </>
         )}
         {onTurn && (
           <span className="text-amber-400">

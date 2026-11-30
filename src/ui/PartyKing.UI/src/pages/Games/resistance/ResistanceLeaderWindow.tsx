@@ -11,10 +11,11 @@ type Props = {
 };
 
 /**
- * The window before the leader acts (leader window), the one after an approved vote (confidence window) and the one after the mission cards (peek window). It opens
- * whenever anyone holds a playable card, whatever it is, so everybody sees the same thing: a question whether to play a
- * card. Only a holder of the matching card (Strong Leader, No Confidence) gets the extra button, and nothing here names
- * a card to those who do not hold it. The window ends when all confirmed or a card was played.
+ * The window before the leader acts (leader window), the one after an approved vote (confidence window) and the one after the mission cards (peek window). It is shown
+ * only to a player who holds a card in their hand (the table does not wait for anyone else), and it asks whether to
+ * play a card, whichever card it is. Only a holder of the matching card (Strong Leader, No Confidence) gets the extra
+ * button, and nothing here names a card to those who do not hold it. The window ends when all holders confirmed, a card
+ * was played or the time ran out (the server counts the holders who did not answer as not playing).
  */
 export const ResistanceLeaderWindow = ({ game, onTakeLead, onNoConfidence, onPass }: Props): ReactNode => {
   const { t } = useTranslation();
@@ -41,7 +42,7 @@ export const ResistanceLeaderWindow = ({ game, onTakeLead, onNoConfidence, onPas
   return (
     <section
       aria-label={t('resistance.plotWindow.label')}
-      className="w-full flex items-center gap-3 rounded-xl bg-slate-900 p-4 ring-1 ring-slate-700 shadow-lg"
+      className={`w-full flex items-center gap-3 rounded-xl bg-slate-900 p-4 ring-1 ring-slate-700 shadow-lg ${passed ? '' : 'plot-window-alert'}`}
     >
       {canPlay && <Icon className="w-16 shrink-0" title={name} />}
       <div className="min-w-0 flex-1">

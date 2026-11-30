@@ -46,6 +46,15 @@ public static class ResistancePlotCardQueries
                && game.PlotCards.Any(x => x.Location == ResistancePlotCardLocation.Hand);
     }
 
+    /// <summary>
+    /// Whether the player holds a plot card in their hand, which is what makes a confirmation window wait for them. A
+    /// face-up Opinion Maker is not in a hand.
+    /// </summary>
+    public static bool HoldsHandCard(ResistanceGame game, Guid playerId)
+    {
+        return game.PlotCards.Any(x => x.Location == ResistancePlotCardLocation.Hand && x.HolderPlayerId == playerId);
+    }
+
     /// <summary>Whether the leader still has to hand the card out: it is drawn and is not Establish Confidence, which the leader plays on themselves.</summary>
     public static bool NeedsDealing(ResistancePlotCard card)
     {

@@ -54,6 +54,8 @@ export type ResistanceGameDto = {
   createdAt: string;
   /** True once an admin opened the game to guests. */
   isOpen: boolean;
+  /** In which capacity the game is run by a game master who does not play; null when nobody runs it. Never the spies they chose. */
+  gameMaster: ResistanceGameMasterCapacity | null;
   /** The players in join/seat order. */
   players: ResistancePlayerDto[];
   /** The caller's own player id; null when the caller is not a player. */
@@ -126,6 +128,8 @@ export type ResistanceGameDto = {
   openMissionCard: ResistanceMissionCardKind | null;
   /** LeaderWindow, ConfidenceWindow or PeekWindow: the players who confirmed they play no card; public. */
   leaderWindowPassedPlayerIds: string[];
+  /** LeaderWindow, ConfidenceWindow or PeekWindow with a timeout: the seconds until it ends by itself (0 until the server notices); public. Null otherwise. */
+  plotWindowSecondsLeft: number | null;
   /** The mission cards you looked at with Keeping a Close Eye this mission; private. */
   yourPeeks: ResistanceMissionPeekDto[];
   /** Inquisitor module: the player holding the token; public, null when the module is off. */
@@ -236,6 +240,10 @@ export type ResistanceRulesDto = {
   blindSpyEnabled: boolean;
   /** Assassin module, optional: a spy the Body Guard takes for the Commander. */
   falseCommanderEnabled: boolean;
+  /** The plot card timeout set for this game, in seconds: null takes the site-wide value, 0 never times out. */
+  plotWindowTimeoutSeconds: number | null;
+  /** How the spies are picked when the game starts. */
+  spyPicking: ResistanceSpyPicking;
 };
 
 /** Assassin module: the optional characters that can be changed together with the switch; an omitted one stays as it is. */
@@ -258,6 +266,19 @@ export type ResistanceMissionCardKind = 'Success' | 'Fail' | 'Reverse';
 
 /** Reverser module: which sides are dealt a Reverser. */
 export type ResistanceReverserSides = 'Both' | 'Resistance' | 'Spy';
+
+/** Default gives everybody the same chance to be a spy; Karmic favours a little the players who have not been one for a while. */
+export type ResistanceSpyPicking = 'Default' | 'Karmic';
+
+/** In which capacity a game is run by a game master who does not play: as the session host or as an admin. */
+export type ResistanceGameMasterCapacity = 'Host' | 'Admin';
+
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceGameMasterDto: the game master's own reading, for nobody else.
+export type ResistanceGameMasterDto = {
+  capacity: ResistanceGameMasterCapacity;
+  /** The players chosen as the spies, empty until chosen. A secret, so no view of the game carries it. */
+  spyPlayerIds: string[];
+};
 
 /** Reverser module: the choices that can be changed together with the switch; an omitted one stays as it is. */
 export type ResistanceReverserOptions = { sides?: ResistanceReverserSides; spyKnowsSpies?: boolean };
@@ -325,6 +346,37 @@ export type ResistanceLobbyDto = {
   isStarted: boolean;
   /** Whether the caller already joined. */
   joined: boolean;
+};
+
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceSummaryPlayerDto
+export type ResistanceSummaryPlayerDto = {
+  playerId: string;
+  /** The name of the player's latest game, or the one they sit under now. */
+  name: string;
+  /** Whether the player is in the lobby now; a player who was kicked and joined again is a new one. */
+  isSeated: boolean;
+  games: number;
+  /** The games the player was dealt the resistance / a spy in. */
+  asResistance: number;
+  asSpy: number;
+  /** The games the player ended on the resistance / the spies' side (a Defector may switch). */
+  endedAsResistance: number;
+  endedAsSpy: number;
+  /** The games won while ending on the resistance / the spies' side. */
+  winsAsResistance: number;
+  winsAsSpy: number;
+  /** The games the player ended on another side than the one they were dealt. */
+  switchedSides: number;
+};
+
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceSummaryDto
+export type ResistanceSummaryDto = {
+  /** The games played to the end; one that was aborted or restarted before it ended is not counted. */
+  gamesPlayed: number;
+  resistanceWins: number;
+  spyWins: number;
+  /** The players in the lobby now, in seating order, then the ones who left, by name. */
+  players: ResistanceSummaryPlayerDto[];
 };
 
 // Mirrors PartyKing.Contract.V1.Games.RingoFlipDto

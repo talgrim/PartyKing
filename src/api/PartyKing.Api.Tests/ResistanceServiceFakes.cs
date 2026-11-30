@@ -59,6 +59,66 @@ internal sealed class FakeResistanceLobbyService : IResistanceLobbyService
         Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public (Guid SessionId, int? Seconds, GameCaller Caller)? LastPlotWindowTimeout { get; private set; }
+
+    public ErrorOr<ResistanceGameDto> PlotWindowTimeoutResult { get; set; } = Error.Unexpected();
+
+    public (Guid SessionId, ResistanceSpyPickingDto SpyPicking, GameCaller Caller)? LastSpyPicking { get; private set; }
+
+    public ErrorOr<ResistanceGameDto> SpyPickingResult { get; set; } = Error.Unexpected();
+
+    public Task<ErrorOr<ResistanceGameDto>> SetSpyPickingAsync(
+        Guid sessionId, ResistanceSpyPickingDto spyPicking, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastSpyPicking = (sessionId, spyPicking, caller);
+
+        return Task.FromResult(SpyPickingResult);
+    }
+
+    public (Guid SessionId, bool Enabled, GameCaller Caller)? LastGameMaster { get; private set; }
+
+    public ErrorOr<ResistanceGameDto> GameMasterResult { get; set; } = Error.Unexpected();
+
+    public Task<ErrorOr<ResistanceGameDto>> SetGameMasterAsync(
+        Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastGameMaster = (sessionId, enabled, caller);
+
+        return Task.FromResult(GameMasterResult);
+    }
+
+    public (Guid SessionId, IReadOnlyList<Guid>? PlayerIds, GameCaller Caller)? LastSpies { get; private set; }
+
+    public ErrorOr<ResistanceGameDto> SpiesResult { get; set; } = Error.Unexpected();
+
+    public Task<ErrorOr<ResistanceGameDto>> SetSpiesAsync(
+        Guid sessionId, IReadOnlyList<Guid>? playerIds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastSpies = (sessionId, playerIds, caller);
+
+        return Task.FromResult(SpiesResult);
+    }
+
+    public (Guid SessionId, GameCaller Caller)? LastGameMasterRead { get; private set; }
+
+    public ErrorOr<ResistanceGameMasterDto> GameMasterReadResult { get; set; } = Error.Unexpected();
+
+    public Task<ErrorOr<ResistanceGameMasterDto>> GetGameMasterAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastGameMasterRead = (sessionId, caller);
+
+        return Task.FromResult(GameMasterReadResult);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastPlotWindowTimeout = (sessionId, seconds, caller);
+
+        return Task.FromResult(PlotWindowTimeoutResult);
+    }
+
     public Task<ErrorOr<ResistanceGameDto>> SetReverserAsync(
         Guid sessionId,
         bool enabled,
@@ -106,6 +166,12 @@ internal sealed class FakeResistanceRoundService : FakeResistanceCalls, IResista
         Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
     {
         return Record("restart", sessionId, null, caller);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> AbortAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return Record("abort", sessionId, null, caller);
     }
 
     public Task<ErrorOr<ResistanceGameDto>> SelectTeamAsync(
@@ -228,6 +294,20 @@ internal sealed class FakeResistancePresenceService : IResistancePresenceService
     }
 }
 
+internal sealed class FakeResistanceSummaryService : IResistanceSummaryService
+{
+    public ErrorOr<ResistanceSummaryDto> Result { get; set; } = new ResistanceSummaryDto(0, 0, 0, []);
+
+    public Guid? LastSessionId { get; private set; }
+
+    public Task<ErrorOr<ResistanceSummaryDto>> GetAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        LastSessionId = sessionId;
+
+        return Task.FromResult(Result);
+    }
+}
+
 /// <summary>Remembers what the seats controller asked of it.</summary>
 internal sealed class FakeResistanceSeatService : IResistanceSeatService
 {
@@ -247,7 +327,7 @@ internal sealed class FakeResistanceSeatService : IResistanceSeatService
     {
         LastRelease = (playerId, released, caller);
 
-        return Task.FromResult(ErrorOrFactory.From(new ResistanceGameDto { Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false) }));
+        return Task.FromResult(ErrorOrFactory.From(new ResistanceGameDto { Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false, null, ResistanceSpyPickingDto.Default) }));
     }
 
     public Task<ErrorOr<GameSeat>> ClaimAsync(Guid sessionId, Guid playerId, CancellationToken cancellationToken)

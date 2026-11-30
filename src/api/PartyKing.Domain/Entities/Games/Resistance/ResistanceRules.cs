@@ -14,7 +14,32 @@ public class ResistanceRules
     /// <summary>Teams rejected in a row in one mission that give the spies the win.</summary>
     public const int MaxRejectedTeams = 5;
 
+    /// <summary>The shortest timeout of a confirmation window, in seconds (0 switches the timeout off).</summary>
+    public const int MinPlotWindowTimeoutSeconds = 10;
+
+    /// <summary>The longest timeout of a confirmation window, in seconds.</summary>
+    public const int MaxPlotWindowTimeoutSeconds = 600;
+
     public Dictionary<int, ResistanceCountRules> PlayerCounts { get; set; } = new();
+
+    /// <summary>
+    /// How long a plot card window (leader, confidence, peek) waits for the players who hold a card before it counts
+    /// them as not playing one, in seconds. Null takes the site-wide value, 0 switches the timeout off for this game.
+    /// Only editable before the game starts.
+    /// </summary>
+    public int? PlotWindowTimeoutSeconds { get; set; }
+
+    /// <summary>Whether <paramref name="seconds"/> is a value the timeout can take: 0 (off) or between the minimum and the maximum.</summary>
+    public static bool IsValidPlotWindowTimeout(int seconds)
+    {
+        return seconds == 0 || seconds is >= MinPlotWindowTimeoutSeconds and <= MaxPlotWindowTimeoutSeconds;
+    }
+
+    /// <summary>
+    /// How the spies are picked at the deal. <see cref="ResistanceSpyPicking.Default"/> gives everybody the same chance.
+    /// Only editable before the game starts.
+    /// </summary>
+    public ResistanceSpyPicking SpyPicking { get; set; }
 
     /// <summary>Whether the plot cards add-on is played. Off by default; only editable before the game is opened.</summary>
     public bool PlotCardsEnabled { get; set; }

@@ -8,18 +8,25 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import LeaderboardIcon from '@mui/icons-material/Leaderboard';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { PageNavigation } from '@/components/common/PageNavigation';
+import { HideChromeButton } from '@/components/Layout/HideChromeButton';
+import { useHideChrome } from '@/components/Layout/useHideChrome';
 import { ResistanceManagerControls } from '@/pages/Games/resistance/ResistanceManagerControls';
 import { ResistanceCompactBoard } from '@/pages/Games/resistance/ResistanceCompactBoard';
 import { ResistancePlotLog } from './resistance/ResistancePlotLog';
 import { ApiError } from '@/service/ApiError';
 import { assassinCharactersProblem } from './resistance/assassinCharacters';
+import { isGameMasterViewer } from './resistance/resistanceGameMaster';
 import { ResistancePhaseBanner } from '@/pages/Games/resistance/ResistancePhaseBanner';
+import { ResistanceWindowTimer } from '@/pages/Games/resistance/ResistanceWindowTimer';
 import { ResistancePlayerView } from '@/pages/Games/resistance/ResistancePlayerView';
 import { ResistanceTvBoard } from '@/pages/Games/resistance/ResistanceTvBoard';
 import { ResistanceQueuePanel } from '@/pages/Games/resistance/ResistanceQueuePanel';
 import { ResistanceViewSwitch } from '@/pages/Games/resistance/ResistanceViewSwitch';
+import { ResistanceHapticsToggle } from '@/pages/Games/resistance/ResistanceHapticsToggle';
+import { usePlotWindowAlert } from '@/pages/Games/resistance/usePlotWindowAlert';
 import { ResistanceView, useResistanceView } from '@/pages/Games/resistance/useResistanceView';
 import { resistancePhaseDescription } from '@/pages/Games/resistance/resistancePhase';
 import { resistanceRules } from '@/pages/Games/resistance/resistanceRules';
@@ -49,6 +56,7 @@ import { useSessionMusicHub } from '@/service/realtime/useSessionMusicHub';
 import { usePersistedFlag } from '@/utils/usePersistedFlag';
 import { ResistanceGameSettings } from './ResistanceGameSettings';
 import { ResistanceSeatsDialog } from '@/pages/Games/resistance/ResistanceSeatsDialog';
+import { ResistanceSummaryDialog } from '@/pages/Games/resistance/ResistanceSummaryDialog';
 import { ResistanceSettings } from './ResistanceSettings';
 import { useTranslation } from 'react-i18next';
 
@@ -93,13 +101,15 @@ export const Resistance = (): ReactNode => {
   const wide = useMediaQuery(WIDE_QUERY) && !embedded;
   const [view, setView] = useResistanceView();
   const [logHidden, setLogHidden] = usePersistedFlag('partyking.resistanceLogHidden', false);
+  const [haptics, setHaptics] = usePersistedFlag('partyking.resistanceHaptics', true);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [managingPlayers, setManagingPlayers] = useState(false);
   const [seatsOpen, setSeatsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [wasPlayer, setWasPlayer] = useState(false);
-  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [confirming, setConfirming] = useState<'abort' | 'close' | undefined>();
   const [controlsOpen, setControlsOpen] = useState(false);
   const [message, setMessage] = useState<string>();
 
@@ -108,6 +118,10 @@ export const Resistance = (): ReactNode => {
   const tv = canManage && searchParams.get('tv') === '1';
   const isPlayer = game?.yourPlayerId != null;
   const tvLayout = tv || (canManage && !isPlayer);
+  // Only the TV layout has the toggle, so only it can hide the site bar and its own navigation
+  const [chromeHidden, setChromeHidden] = useHideChrome(tvLayout);
+  // The phone buzzes whichever tab of the game is open; the TV tab has no cards, so it never does
+  usePlotWindowAlert(tv ? undefined : game, haptics);
   // A player whose seat was taken over from another device is an observer from now on (their cookie no longer counts)
   if (isPlayer && !wasPlayer) setWasPlayer(true);
   const lostSeat = wasPlayer && game !== undefined && !isPlayer && !canManage;
@@ -138,7 +152,24 @@ export const Resistance = (): ReactNode => {
   const showQueue = isPlayer && !tv && !embedded && view === 'queue';
   const showBoard = !embedded && !showQueue && (!showPlayerView || wide);
   // The TV tab shares the player's cookies, so it must not show the role or the "Ty" badge of whoever is logged in
-  const shownGame = game && tv ? { ...game, yourPlayerId: null, yourRole: null, yourCharacter: null, fellowDefectorId: null, fellowSpies: null, yourCommanderCandidates: null, yourVote: null, yourMissionCard: null, yourPlotCards: [], yourReveals: [], yourPeeks: [], yourInquisition: null } : game;
+  const shownGame =
+    game && tv
+      ? {
+          ...game,
+          yourPlayerId: null,
+          yourRole: null,
+          yourCharacter: null,
+          fellowDefectorId: null,
+          fellowSpies: null,
+          yourCommanderCandidates: null,
+          yourVote: null,
+          yourMissionCard: null,
+          yourPlotCards: [],
+          yourReveals: [],
+          yourPeeks: [],
+          yourInquisition: null,
+        }
+      : game;
 
   const players = game?.players ?? [];
   const started = game?.startedAt != null;
@@ -215,7 +246,9 @@ export const Resistance = (): ReactNode => {
   const takeResponsibility = async (cardId: number, targetPlayerId: string, takeOpinionMaker: boolean | null) => {
     setMessage(undefined);
     try {
-      await mutate(gamesApi.takeResistanceResponsibility(sessionId, cardId, targetPlayerId, takeOpinionMaker), { revalidate: false });
+      await mutate(gamesApi.takeResistanceResponsibility(sessionId, cardId, targetPlayerId, takeOpinionMaker), {
+        revalidate: false,
+      });
     } catch {
       setMessage(t('resistance.errors.take'));
     }
@@ -329,15 +362,25 @@ export const Resistance = (): ReactNode => {
     }
   };
 
-  const endGame = async () => {
+  const abortGame = async () => {
+    setConfirming(undefined);
+    setMessage(undefined);
+    try {
+      await mutate(gamesApi.abortResistance(sessionId), { revalidate: false });
+    } catch {
+      setMessage(t('resistance.errors.abort'));
+    }
+  };
+
+  const closeLobby = async () => {
     try {
       await gamesApi.endResistance(sessionId);
       await mutate(undefined, { revalidate: false });
       void mutateGlobal(resistanceLobbyKey(sessionId));
       navigate(sessionGamesPath(sessionId), { replace: true });
     } catch {
-      setConfirmingEnd(false);
-      setMessage(t('resistance.errors.end'));
+      setConfirming(undefined);
+      setMessage(t('resistance.errors.close'));
     }
   };
 
@@ -347,6 +390,7 @@ export const Resistance = (): ReactNode => {
         text={resistancePhaseDescription(shownGame, { canManage, isAdmin: canOpen }, board.teamSizes[0])}
         defectorFlips={shownGame.defectorFlips}
       />
+      <ResistanceWindowTimer secondsLeft={shownGame.plotWindowSecondsLeft} />
       {!logHidden && <ResistancePlotLog cards={shownGame.playedPlotCards} players={shownGame.players} />}
     </>
   );
@@ -360,6 +404,18 @@ export const Resistance = (): ReactNode => {
       className="p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
     >
       <InfoOutlinedIcon />
+    </button>
+  );
+
+  const summaryButton = game && (
+    <button
+      type="button"
+      onClick={() => setSummaryOpen(true)}
+      aria-label={t('resistance.summary.open')}
+      title={t('resistance.summary.open')}
+      className="p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+    >
+      <LeaderboardIcon />
     </button>
   );
 
@@ -390,6 +446,7 @@ export const Resistance = (): ReactNode => {
   const trailingButtons = (
     <div className="ml-auto flex items-center gap-1">
       {devPanelsLink}
+      {summaryButton}
       {rulesButton}
       {settingsButton}
     </div>
@@ -401,7 +458,8 @@ export const Resistance = (): ReactNode => {
       canOpen={canOpen}
       onManagePlayers={() => setManagingPlayers(true)}
       onManageSeats={() => setSeatsOpen(true)}
-      onEnd={() => setConfirmingEnd(true)}
+      onClose={() => setConfirming('close')}
+      onAbort={() => setConfirming('abort')}
       onStart={() => void startGame()}
       onOpen={() => void openGame()}
       onRefreshRules={() => void refreshRules()}
@@ -426,13 +484,17 @@ export const Resistance = (): ReactNode => {
           : `flex flex-col gap-3 w-full p-3 bg-slate-800 text-slate-400 ${embedded ? 'min-h-screen' : 'min-h-[calc(100dvh-var(--site-bar-h))]'}`
       }
     >
-      {tvLayout ? (
+      {tvLayout && <HideChromeButton hidden={chromeHidden} onToggle={setChromeHidden} />}
+      {tvLayout && chromeHidden ? (
+        // The navigation is gone, but a failed action must still be seen
+        message && <span className="absolute top-3 left-16 z-40 text-amber-500">{message}</span>
+      ) : tvLayout ? (
         <nav className="absolute inset-x-0 top-0 h-[10%] pl-[max(10%,5rem)] pr-[10%] flex items-center">
           <div className="flex items-center gap-2 w-full">
             <PageNavigation
               links={[
                 back,
-                ...(game && canManage && game.isOpen && !started && game.yourPlayerId == null
+                ...(game && canManage && game.isOpen && !started && game.yourPlayerId == null && !isGameMasterViewer(game, { isHost, isAdmin })
                   ? [{ to: sessionResistanceJoinPath(sessionId), label: t('resistance.page.joinAsPlayer') }]
                   : []),
               ]}
@@ -467,6 +529,7 @@ export const Resistance = (): ReactNode => {
             ) : (
               <ResistanceViewSwitch value={view} onChange={setView} />
             ))}
+          {showSwitch && <ResistanceHapticsToggle value={haptics} onChange={setHaptics} />}
           {playerCount}
           {message && <span className="text-amber-500">{message}</span>}
           {canManage && (
@@ -485,7 +548,12 @@ export const Resistance = (): ReactNode => {
       )}
 
       {!tvLayout && canManage && controlsOpen && (
-        <div id="resistance-manager-controls" role="group" aria-label={t('resistance.controls.label')} className="flex flex-wrap gap-2">
+        <div
+          id="resistance-manager-controls"
+          role="group"
+          aria-label={t('resistance.controls.label')}
+          className="flex flex-wrap gap-2"
+        >
           <a
             href={withDevPersona(`${sessionResistancePath(sessionId)}?tv=1`)}
             target="_blank"
@@ -571,7 +639,9 @@ export const Resistance = (): ReactNode => {
         />
       )}
 
-      {canManage && <ResistanceGameSettings sessionId={sessionId} open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
+      {canManage && (
+        <ResistanceGameSettings sessionId={sessionId} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      )}
 
       {tvLayout && game && (
         <Dialog
@@ -594,20 +664,26 @@ export const Resistance = (): ReactNode => {
       )}
 
       <Dialog
-        open={confirmingEnd}
-        onClose={() => setConfirmingEnd(false)}
+        open={confirming != null}
+        onClose={() => setConfirming(undefined)}
         aria-labelledby="end-resistance-title"
         slotProps={{ paper: { className: 'bg-slate-800! text-slate-200!' } }}
       >
-        <DialogTitle id="end-resistance-title">{t('resistance.page.endTitle')}</DialogTitle>
-        <DialogContent>{t('resistance.page.endBody')}</DialogContent>
+        <DialogTitle id="end-resistance-title">
+          {confirming === 'abort' ? t('resistance.page.abortTitle') : t('resistance.page.closeTitle')}
+        </DialogTitle>
+        <DialogContent>
+          {confirming === 'abort' ? t('resistance.page.abortBody') : t('resistance.page.closeBody')}
+        </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmingEnd(false)}>{t('common.cancel')}</Button>
-          <Button color="error" onClick={() => void endGame()}>
-            {t('resistance.controls.end')}
+          <Button onClick={() => setConfirming(undefined)}>{t('common.cancel')}</Button>
+          <Button color="error" onClick={() => void (confirming === 'abort' ? abortGame() : closeLobby())}>
+            {confirming === 'abort' ? t('resistance.controls.end') : t('resistance.controls.close')}
           </Button>
         </DialogActions>
       </Dialog>
+
+      {game && <ResistanceSummaryDialog sessionId={sessionId} open={summaryOpen} onClose={() => setSummaryOpen(false)} />}
 
       <Dialog
         open={rulesOpen}
@@ -635,7 +711,9 @@ export const Resistance = (): ReactNode => {
           ))}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => navigate(sessionResistanceIconsPath(sessionId))}>{t('resistance.page.iconGuide')}</Button>
+          <Button onClick={() => navigate(sessionResistanceIconsPath(sessionId))}>
+            {t('resistance.page.iconGuide')}
+          </Button>
           <Button onClick={() => setRulesOpen(false)}>{t('common.close')}</Button>
         </DialogActions>
       </Dialog>

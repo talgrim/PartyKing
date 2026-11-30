@@ -46,7 +46,7 @@ public class SessionDeletionControllerTests
         {
             ControllerContext = context
         };
-        _adminController = new AdminController(accessor, _admin)
+        _adminController = new AdminController(accessor, _admin, null!)
         {
             ControllerContext = context
         };

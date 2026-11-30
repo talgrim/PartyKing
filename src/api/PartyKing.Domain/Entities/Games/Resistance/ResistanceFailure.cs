@@ -181,4 +181,33 @@ public enum ResistanceFailure
 
     /// <summary>With 5 players the Body Guard needs Deep Cover or False Commander.</summary>
     BodyGuardNeedsCover,
+
+    /// <summary>The timeout of the plot card windows is set only before the game starts.</summary>
+    PlotWindowTimeoutLocked,
+
+    /// <summary>The timeout is neither 0 (off) nor between the minimum and the maximum number of seconds.</summary>
+    InvalidPlotWindowTimeout,
+
+    /// <summary>How the spies are picked is set only before the game starts.</summary>
+    SpyPickingLocked,
+    /// <summary>The game master mode and the chosen spies are set only before the game starts.</summary>
+    GameMasterLocked,
+
+    /// <summary>Somebody in the game master's capacity holds a seat, so the game would play without its own game master.</summary>
+    GameMasterHasSeat,
+
+    /// <summary>The spies are chosen only in the game master mode.</summary>
+    GameMasterOff,
+
+    /// <summary>Only the game master, in the capacity that runs the game, chooses the spies.</summary>
+    NotGameMaster,
+
+    /// <summary>A chosen spy is not a player of the game, or is chosen twice.</summary>
+    UnknownSpy,
+
+    /// <summary>No spy is chosen, or every player is.</summary>
+    InvalidSpyCount,
+
+    /// <summary>The game master has not chosen valid spies among the players of the game yet.</summary>
+    SpiesNotChosen,
 }

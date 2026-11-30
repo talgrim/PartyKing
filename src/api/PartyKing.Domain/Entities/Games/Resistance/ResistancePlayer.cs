@@ -25,6 +25,13 @@ public class ResistancePlayer : LobbyPlayer, ILobbyPlayerFactory<ResistancePlaye
     public ResistanceRole? Role { get; internal set; }
 
     /// <summary>
+    /// The side the player was dealt, which stays while <see cref="Role"/> changes (a Defector's switch). Null until the
+    /// game is started, and for a player dealt before it was kept. Secret like the role: only the finished game's record
+    /// (see <see cref="ResistanceGameRecord"/>) shows it.
+    /// </summary>
+    public ResistanceRole? InitialRole { get; internal set; }
+
+    /// <summary>
     /// Puts the player on the other side (a spy becomes Resistance and the other way round). The character stays. Does
     /// nothing before the game is started, while <see cref="Role"/> is null.
     /// </summary>
@@ -71,6 +78,20 @@ public class ResistancePlayer : LobbyPlayer, ILobbyPlayerFactory<ResistancePlaye
     /// the token passes openly. Cleared when the game restarts.
     /// </summary>
     public bool WasInquisitor { get; internal set; }
+
+    /// <summary>
+    /// How many finished games the player has been dealt Resistance in since they were last dealt a spy (0 right after a
+    /// spy game, and for a new seat). Kept across restarts and counted whatever the spy picking, so switching to
+    /// <see cref="ResistanceSpyPicking.Karmic"/> has it ready. Only a game that ends counts (see
+    /// <see cref="ResistanceFlow.EndGame"/>). Public: everybody saw who was a spy in the finished games.
+    /// </summary>
+    public int GamesSinceSpy { get; internal set; }
+
+    /// <summary>Counts the game that has just ended: a player who was dealt a spy starts again from 0, the others are one game further.</summary>
+    internal void CountFinishedGame()
+    {
+        GamesSinceSpy = (InitialRole ?? Role) == ResistanceRole.Spy ? 0 : GamesSinceSpy + 1;
+    }
 
     /// <summary>Whether the player confirmed in the open <see cref="ResistancePhase.LeaderWindow"/> that they do not play a card.</summary>
     public bool PassedLeaderWindow { get; internal set; }

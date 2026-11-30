@@ -55,13 +55,24 @@ public static class ResistanceFlow
     }
 
     /// <summary>
-    /// Ends the game with a winner and says so. The reasons to end it (five rejected teams, the third success or
+    /// Ends the game with a winner, keeps a record of it for the summary of the lobby (the one moment the sides are
+    /// known and nobody has restarted yet), counts the game for the spy picking (see
+    /// <see cref="ResistancePlayer.GamesSinceSpy"/>; not a game whose spies the game master chose) and says so. The reasons to end it (five rejected teams, the third success or
     /// failure, the Assassin's guess) are decided by their callers.
     /// </summary>
     public static void EndGame(ResistanceGame game, ResistanceRole winner)
     {
         game.Phase = ResistancePhase.GameOver;
         game.Winner = winner;
+        game.FinishedGames.Add(ResistanceGameRecord.Of(game, winner));
+        if (game.CountsForSpyPicking)
+        {
+            foreach (var player in game.Players.Where(x => x.Role is not null))
+            {
+                player.CountFinishedGame();
+            }
+        }
+
         game.Publish(new ResistanceGameOver(game.SessionId, winner));
     }
 
@@ -97,9 +108,31 @@ public static class ResistanceFlow
     {
         game.Phase = phase;
         game.LeaderWindowBeforeDraw = beforeDraw;
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
+
+        // Only the holders of a card are asked; nobody else has anything to play, so they are done at once
         foreach (var player in game.Players)
         {
-            player.PassedLeaderWindow = false;
+            player.PassedLeaderWindow = !ResistancePlotCardQueries.HoldsHandCard(game, player.PlayerId);
+        }
+    }
+
+    /// <summary>
+    /// Ends the window when every holder of a card in a hand has confirmed (or has no card left, because they played
+    /// it or it was taken). Called after each confirmation and after each card played in a window. Does nothing outside
+    /// a window.
+    /// </summary>
+    public static void EndWindowIfDone(ResistanceGame game)
+    {
+        if (!ResistancePhases.IsConfirmationWindow(game.Phase))
+        {
+            return;
+        }
+
+        if (game.Players.All(x => x.PassedLeaderWindow || !ResistancePlotCardQueries.HoldsHandCard(game, x.PlayerId)))
+        {
+            AfterWindow(game);
         }
     }
 
@@ -109,6 +142,8 @@ public static class ResistanceFlow
     /// </summary>
     public static void AfterWindow(ResistanceGame game)
     {
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
         foreach (var player in game.Players)
         {
             player.PassedLeaderWindow = false;

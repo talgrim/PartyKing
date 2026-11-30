@@ -1,5 +1,3 @@
-using PartyKing.Domain.Entities.Games.Base;
-
 namespace PartyKing.Domain.Entities.Games.Resistance;
 
 /// <summary>Dealing the sides of a Resistance game when it starts, and clearing it when it restarts; what the modules deal is in their behaviors.</summary>
@@ -13,6 +11,8 @@ public static class ResistanceDealer
         game.RejectedTeams = 0;
         game.Winner = null;
         game.Phase = ResistancePhase.SelectingTeam;
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
         foreach (var player in game.Players)
         {
             player.IsOnTeam = false;
@@ -20,11 +20,13 @@ public static class ResistanceDealer
             player.MissionCard = null;
             player.PassedLeaderWindow = false;
             player.Role = null;
+            player.InitialRole = null;
             player.IsReclaimable = false;
             player.Character = ResistanceCharacter.Standard;
         }
 
         game.LeaderPlayerId = null;
+        game.GameMaster.ClearSpies();
         foreach (var module in ResistanceModules.Dealing)
         {
             module.Reset(game);
@@ -32,7 +34,7 @@ public static class ResistanceDealer
     }
 
     /// <summary>
-    /// Gives every player a random side, lets the modules deal their characters, picks a random first leader, lets the
+    /// Gives every player a side (the first spies of the order <see cref="ResistanceGame.SpyPicker"/> makes), lets the modules deal their characters, picks a random first leader, lets the
     /// modules deal what depends on the leader and starts the first mission. The modules go in the order of
     /// <see cref="ResistanceModules.Registered"/> (see <see cref="Modules.ICharacterDealBehavior"/> and
     /// <see cref="Modules.IDealBehavior"/>). A game is dealt once, new or after <see cref="Reset"/>, so no module clears
@@ -40,12 +42,13 @@ public static class ResistanceDealer
     /// </summary>
     public static void Deal(ResistanceGame game, Random random)
     {
-        var shuffled = game.Players.Shuffled(random);
-        var spies = game.Rules.SpyCount(shuffled.Count);
+        var spies = game.SpyCount;
+        var shuffled = game.SpyPicker.Pick(game.Players, spies, random);
 
         for (var i = 0; i < shuffled.Count; i++)
         {
             shuffled[i].Role = i < spies ? ResistanceRole.Spy : ResistanceRole.Resistance;
+            shuffled[i].InitialRole = shuffled[i].Role;
             shuffled[i].Character = ResistanceCharacter.Standard;
         }
 

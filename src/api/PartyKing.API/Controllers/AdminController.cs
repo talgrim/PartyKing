@@ -1,20 +1,47 @@
 using Microsoft.AspNetCore.Mvc;
 using PartyKing.API.Authorization;
 using PartyKing.Application.Sessions.Services;
+using PartyKing.Application.Site.Services;
 using PartyKing.Contract.V1.Sessions;
+using PartyKing.Contract.V1.Site;
 
 namespace PartyKing.API.Controllers;
 
 public class AdminController : CoreController
 {
     private readonly ISessionAdminService _sessionAdminService;
+    private readonly ISiteSettingsService _siteSettingsService;
 
     public AdminController(
         IHttpContextAccessor httpContextAccessor,
-        ISessionAdminService sessionAdminService)
+        ISessionAdminService sessionAdminService,
+        ISiteSettingsService siteSettingsService)
         : base(httpContextAccessor)
     {
         _sessionAdminService = sessionAdminService;
+        _siteSettingsService = siteSettingsService;
+    }
+
+    /// <summary>The settings of the whole site.</summary>
+    [HttpGet("admin/settings")]
+    [AuthorizeAdmin]
+    [ProducesResponseType<SiteSettingsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSettings(CancellationToken cancellationToken)
+    {
+        return Ok(await _siteSettingsService.GetAsync(cancellationToken));
+    }
+
+    /// <summary>Changes the settings of the whole site; 400 for a plot card timeout out of range.</summary>
+    [HttpPut("admin/settings")]
+    [AuthorizeAdmin]
+    [ProducesResponseType<SiteSettingsDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ChangeSettings(
+        [FromBody] ChangeSiteSettingsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _siteSettingsService.ChangeAsync(request, cancellationToken);
+
+        return result.Match(Ok, Problem);
     }
 
     /// <summary>Every session with its host's name.</summary>

@@ -47,13 +47,17 @@ type StartOptions = {
   assassin?: boolean;
   /** Turns these optional characters of the Assassin module on too (this also turns the module on). */
   assassinCharacters?: AssassinCharacter[];
+  /** Switches the spy picking of the lobby to Karmic before the start. */
+  karmicSpies?: boolean;
+  /** The admin runs the game as its game master and chooses these players (by name) as the spies before the start. */
+  gameMasterSpies?: string[];
 };
 
 /** The admin creates and opens a Resistance game, the guests join it and the admin starts it. */
 export async function startResistanceGame(
   session: CreatedSession,
   { openAdmin, openGuest }: Openers,
-  { players = 5, plotCards = false, inquisitor = false, blindSpies = false, reverser = false, defector = false, assassin = false, assassinCharacters = [] }: StartOptions = {},
+  { players = 5, plotCards = false, inquisitor = false, blindSpies = false, reverser = false, defector = false, assassin = false, assassinCharacters = [], karmicSpies = false, gameMasterSpies }: StartOptions = {},
 ): Promise<ResistanceGameSetup> {
   const admin = await openAdmin(session);
   await admin.goto(`/s/${session.id}/games`);
@@ -84,6 +88,12 @@ export async function startResistanceGame(
   }
   await expect(admin.getByText(`${names.length}/10 players`)).toBeVisible();
 
+  if (karmicSpies) {
+    await chooseKarmicSpies(admin);
+  }
+  if (gameMasterSpies) {
+    await chooseSpiesAsGameMaster(admin, gameMasterSpies);
+  }
   if (plotCards) {
     await enableModule(admin, 'Plot cards');
   }
@@ -110,6 +120,36 @@ export async function startResistanceGame(
     await expect(guest.getByRole('button', { name: 'Show your role' })).toBeVisible();
   }
   return { session, admin, guests };
+}
+
+/** Chooses the Karmic spy picking in the "Game settings" dialog. It has to happen before the game starts. */
+export async function chooseKarmicSpies(admin: Page): Promise<void> {
+  await admin.getByRole('button', { name: 'Game settings' }).click();
+  const dialog = admin.getByRole('dialog', { name: 'Game settings' });
+  const select = dialog.getByRole('combobox', { name: 'How the spies are picked' });
+  await select.selectOption({ label: 'Karmic (a bit more likely after a long time as the Resistance)' });
+  // Controlled by the server state, so it only changes after the round trip
+  await expect(select).toHaveValue('Karmic');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+/** The admin runs the game instead of playing it and ticks these players as the spies in the "Game settings" dialog. It has to happen before the game starts. */
+export async function chooseSpiesAsGameMaster(admin: Page, spies: string[]): Promise<void> {
+  await admin.getByRole('button', { name: 'Game settings' }).click();
+  const dialog = admin.getByRole('dialog', { name: 'Game settings' });
+  const toggle = dialog.getByRole('checkbox', { name: "I run this game and don't play" });
+  // Controlled by the server state, so it only ticks after the round trip
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  for (const name of spies) {
+    const player = dialog.getByRole('checkbox', { name, exact: true });
+    await player.click();
+    await expect(player).toBeChecked();
+  }
+  await expect(dialog.getByText(`Chosen: ${spies.length}`)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
 }
 
 /** Turns an add-on on in the "Game settings" dialog. It has to happen before the game starts. */
@@ -461,12 +501,22 @@ export async function takeResponsibility(holder: Page, targetName: string): Prom
 }
 
 /**
- * Every player confirms in the open Leader, Confidence or Peek window that they play no card. The window closes with the
- * last confirmation, so the caller waits for the phase that follows.
+ * Every player who holds a card in a hand confirms in the open Leader, Confidence or Peek window that they play none (the
+ * others are counted as confirmed from the start and are not offered the button). The window closes with the last
+ * confirmation, so the caller waits for the phase that follows.
  */
 export async function passWindow(setup: ResistanceGameSetup): Promise<void> {
+  const holders: Page[] = [];
+  for (const page of setup.guests.values()) {
+    const view = await viewOf(page, setup.session);
+    if (view.yourPlotCards.some((card) => !card.toDeal && !card.inPlay)) {
+      holders.push(page);
+    }
+  }
+  expect(holders.length).toBeGreaterThan(0);
+
   await Promise.all(
-    [...setup.guests.values()].map((page) =>
+    holders.map((page) =>
       page
         .getByRole('region', { name: 'Playing cards' })
         .getByRole('button', { name: "I'm not playing a card" })

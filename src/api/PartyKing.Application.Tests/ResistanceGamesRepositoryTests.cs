@@ -45,7 +45,7 @@ public class ResistanceGamesRepositoryTests : IAsyncLifetime
 
         _repository = new ResistanceGamesRepository(
             _provider.GetRequiredService<IDbContextFactory<ReaderDbContext>>(),
-            writer, _metrics, new NullDomainEventDispatcher());
+            writer, _metrics, new NullDomainEventDispatcher(), new FakeSiteSettingsService(), new FakeClock());
     }
 
     public async Task DisposeAsync()
@@ -319,6 +319,32 @@ public class ResistanceGamesRepositoryTests : IAsyncLifetime
         Assert.Equal(2, after.MissionNumber);
         Assert.All(after.Players, x => Assert.Null(x.MissionCard));
         Assert.Single(after.MissionResults);
+    }
+
+    [Fact]
+    public async Task AGameThatEnds_SavesTheGamesSinceSpyOfEachPlayer_AndARestartKeepsThem()
+    {
+        await StartGameWithTeamAsync(5);
+        await VoteAsync(false, false, false, false, false);
+        for (var i = 1; i < 5; i++)
+        {
+            var current = await ReloadAsync();
+            var size = current.Rules.TeamSize(5, current.MissionNumber);
+            await SelectTeamAsync(current.LeaderPlayerId, _players.Take(size).ToList());
+            await VoteAsync(false, false, false, false, false);
+        }
+
+        var ended = await ReloadAsync();
+        Assert.Equal(ResistancePhase.GameOver, ended.Phase);
+        Assert.All(ended.Players.Where(x => x.InitialRole == ResistanceRole.Spy), x => Assert.Equal(0, x.GamesSinceSpy));
+        Assert.All(ended.Players.Where(x => x.InitialRole == ResistanceRole.Resistance), x => Assert.Equal(1, x.GamesSinceSpy));
+
+        await RestartAsync();
+
+        var restarted = await ReloadAsync();
+        Assert.Equal(
+            ended.Players.OrderBy(x => x.Order).Select(x => x.GamesSinceSpy),
+            restarted.Players.OrderBy(x => x.Order).Select(x => x.GamesSinceSpy));
     }
 
     [Fact]
@@ -735,6 +761,53 @@ public class ResistanceGamesRepositoryTests : IAsyncLifetime
         Assert.True(await _repository.TryCreateAsync(game, CancellationToken.None));
 
         return game;
+    }
+
+    [Fact]
+    public async Task TheGameMaster_IsSavedWithTheChosenSpies_AndAKickedSpyAndARestartDropThem()
+    {
+        var ct = CancellationToken.None;
+        var game = await CreateLobbyAsync(6, isOpen: true);
+        var ids = game.Players.OrderBy(x => x.Order).Select(x => x.PlayerId).ToList();
+
+        await _repository.UpdateAsync(
+            _sessionId, "test", ResistanceOutcome.NoGame, x => x.EnableGameMaster(ResistanceGameMasterCapacity.Admin), ct);
+        await _repository.UpdateAsync(
+            _sessionId,
+            "test",
+            ResistanceOutcome.NoGame,
+            x => x.SetSpies(ResistanceGameMasterCapacity.Admin, [ids[4], ids[1], ids[2]]),
+            ct);
+
+        var saved = (await _repository.GetAsync(_sessionId, ct))!;
+        Assert.Equal(ResistanceGameMasterCapacity.Admin, saved.GameMaster.Capacity);
+        Assert.Equal([ids[4], ids[1], ids[2]], saved.GameMaster.SpyPlayerIds);
+
+        await _repository.KickAsync(_sessionId, ids[1], ct);
+        Assert.Equal([ids[4], ids[2]], (await _repository.GetAsync(_sessionId, ct))!.GameMaster.SpyPlayerIds);
+
+        await _repository.UpdateAsync(
+            _sessionId, "test", ResistanceOutcome.NoGame, x => x.Start(DateTimeOffset.UtcNow, new Random(5)), ct);
+        var started = (await _repository.GetAsync(_sessionId, ct))!;
+        Assert.Equal(
+            new HashSet<Guid> { ids[2], ids[4] },
+            started.Players.Where(x => x.Role == ResistanceRole.Spy).Select(x => x.PlayerId).ToHashSet());
+
+        await _repository.UpdateAsync(_sessionId, "test", ResistanceOutcome.NoGame, x => x.Abort(), ct);
+        var back = (await _repository.GetAsync(_sessionId, ct))!;
+        Assert.Equal(ResistanceGameMasterCapacity.Admin, back.GameMaster.Capacity);
+        Assert.Empty(back.GameMaster.SpyPlayerIds);
+    }
+
+    [Fact]
+    public async Task AGameWithNoGameMaster_IsSavedWithTheModeOff()
+    {
+        await CreateLobbyAsync(5, isOpen: true);
+
+        var loaded = (await _repository.GetAsync(_sessionId, CancellationToken.None))!;
+
+        Assert.False(loaded.GameMaster.IsOn);
+        Assert.Empty(loaded.GameMaster.SpyPlayerIds);
     }
 
     [Fact]

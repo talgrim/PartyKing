@@ -64,6 +64,43 @@ public interface IResistanceLobbyService
         Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Host or admin: sets the timeout of the plot card windows of this game (null takes the site-wide value, 0 switches
+    /// it off). NotFound without a game, Conflict once the game has started, Validation for a value out of range.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Host or admin: sets how the spies are picked when the game starts. NotFound without a game, Conflict once the
+    /// game has started.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetSpyPickingAsync(
+        Guid sessionId, ResistanceSpyPickingDto spyPicking, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Host or admin: switches the game master mode on or off. On, the caller runs the game in their own capacity (the
+    /// host as the host, any other admin as an admin) and takes no seat. NotFound without a game, Conflict once the
+    /// game has started or while a seat of that capacity is held.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetGameMasterAsync(
+        Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The game master only: chooses the spies. NotFound without a game, Forbidden for anyone but the game master,
+    /// Conflict without the mode or once the game has started, Validation for ids that are no distinct players or leave
+    /// no spy or no non-spy.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetSpiesAsync(
+        Guid sessionId, IReadOnlyList<Guid>? playerIds, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The game master only: the chosen spies, which no view of the game carries. NotFound without a game or a game
+    /// master, Forbidden for anyone else.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameMasterDto>> GetGameMasterAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and, when <paramref name="sides"/> is given, chooses
     /// which sides get a Reverser and <paramref name="spyKnowsSpies"/> whether a spy Reverser and the other spies know
     /// each other. NotFound without a game, Conflict once the game has started.
@@ -117,19 +154,22 @@ internal class ResistanceLobbyService : IResistanceLobbyService
     private readonly IResistanceGamesRepository _games;
     private readonly IDateTimeProvider _clock;
     private readonly IResistanceRulesProvider _rulesProvider;
+    private readonly ResistanceGameMasterPolicy _gameMasters;
 
     public ResistanceLobbyService(
         ResistanceGameLobby lobby,
         ResistanceActionGate gate,
         IResistanceGamesRepository games,
         IDateTimeProvider clock,
-        IResistanceRulesProvider rulesProvider)
+        IResistanceRulesProvider rulesProvider,
+        ResistanceGameMasterPolicy gameMasters)
     {
         _lobby = lobby;
         _gate = gate;
         _games = games;
         _clock = clock;
         _rulesProvider = rulesProvider;
+        _gameMasters = gameMasters;
     }
 
     public async Task<ErrorOr<ResistanceGameDto>> GetAsync(
@@ -247,6 +287,119 @@ internal class ResistanceLobbyService : IResistanceLobbyService
             cancellationToken);
     }
 
+    public Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            () => _games.UpdateAsync(
+                sessionId,
+                nameof(SetPlotWindowTimeoutAsync),
+                ResistanceOutcome.NoGame,
+                game => game.SetPlotWindowTimeout(seconds),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> SetSpyPickingAsync(
+        Guid sessionId, ResistanceSpyPickingDto spyPicking, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            () => _games.UpdateAsync(
+                sessionId,
+                nameof(SetSpyPickingAsync),
+                ResistanceOutcome.NoGame,
+                game => game.SetSpyPicking(spyPicking.ToDomain()),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> SetGameMasterAsync(
+        Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            async () =>
+            {
+                if (!enabled)
+                {
+                    return await _games.UpdateAsync(
+                        sessionId,
+                        nameof(SetGameMasterAsync),
+                        ResistanceOutcome.NoGame,
+                        game => game.DisableGameMaster(),
+                        cancellationToken);
+                }
+
+                if (await _gameMasters.CapacityOfAsync(sessionId, caller, cancellationToken) is not { } capacity)
+                {
+                    return ResistanceOutcome.NoGame;
+                }
+
+                return await _games.UpdateAsync(
+                    sessionId,
+                    nameof(SetGameMasterAsync),
+                    ResistanceOutcome.NoGame,
+                    game => game.EnableGameMaster(capacity),
+                    cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> SetSpiesAsync(
+        Guid sessionId, IReadOnlyList<Guid>? playerIds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            async () =>
+            {
+                if (await _gameMasters.CapacityOfAsync(sessionId, caller, cancellationToken) is not { } capacity)
+                {
+                    return ResistanceOutcome.NoGame;
+                }
+
+                return await _games.UpdateAsync(
+                    sessionId,
+                    nameof(SetSpiesAsync),
+                    ResistanceOutcome.NoGame,
+                    game => game.SetSpies(capacity, playerIds ?? []),
+                    cancellationToken);
+            },
+            cancellationToken);
+    }
+
+    public async Task<ErrorOr<ResistanceGameMasterDto>> GetGameMasterAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
+    {
+        if (await _lobby.AuthorizeAsync(sessionId, caller, cancellationToken) is { IsError: true } denied)
+        {
+            return denied.Errors;
+        }
+
+        var game = await _games.GetAsync(sessionId, cancellationToken);
+        if (game is null)
+        {
+            return ResistanceErrors.NoGame;
+        }
+
+        if (game.GameMaster.Capacity is not { } capacity)
+        {
+            return ResistanceErrors.NoGameMaster;
+        }
+
+        if (await _gameMasters.CapacityOfAsync(sessionId, caller, cancellationToken) != capacity)
+        {
+            return ResistanceErrors.NotGameMaster;
+        }
+
+        return new ResistanceGameMasterDto(capacity.ToDto(), game.GameMaster.SpyPlayerIds);
+    }
+
     public Task<ErrorOr<ResistanceGameDto>> SetReverserAsync(
         Guid sessionId,
         bool enabled,
@@ -350,8 +503,8 @@ internal class ResistanceLobbyService : IResistanceLobbyService
         return Result.Deleted;
     }
 
-    private static ResistanceGameDto View(ResistanceGame game, GameCaller caller)
+    private ResistanceGameDto View(ResistanceGame game, GameCaller caller)
     {
-        return ResistanceGameViewBuilder.Build(game, ResistanceGameLobby.PlayerOf(game, caller));
+        return ResistanceGameViewBuilder.Build(game, ResistanceGameLobby.PlayerOf(game, caller), _lobby.Now);
     }
 }

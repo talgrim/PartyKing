@@ -47,6 +47,18 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
     /// </summary>
     public bool LeaderWindowBeforeDraw { get; internal set; }
 
+    /// <summary>
+    /// When the current confirmation window was armed (see <see cref="ArmPlotWindow"/>); null outside a window and
+    /// until it is armed.
+    /// </summary>
+    public DateTimeOffset? PlotWindowOpenedAt { get; internal set; }
+
+    /// <summary>
+    /// When the current confirmation window ends by itself (see <see cref="ExpirePlotWindow"/>); null outside a window
+    /// and while the timeout is off.
+    /// </summary>
+    public DateTimeOffset? PlotWindowDeadline { get; internal set; }
+
     /// <summary>Teams rejected in a row during the current mission; five of them make the spies win.</summary>
     public int RejectedTeams { get; internal set; }
 
@@ -61,6 +73,14 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
 
     /// <summary>The outcomes of the missions finished so far, public.</summary>
     public List<ResistanceMissionResult> MissionResults { get; internal set; } = [];
+
+    /// <summary>
+    /// The games of this lobby that were played to the end (in no order, see <see cref="ResistanceGameRecord.StartedAt"/>);
+    /// the summary of the lobby is made of them. A restart or an abort keeps them. Not loaded with the game (it only
+    /// grows, and no action reads it): <see cref="ResistanceFlow.EndGame"/> adds to it, and the summary is read on its
+    /// own (see <c>IResistanceGamesRepository.GetSummarySourceAsync</c>).
+    /// </summary>
+    public List<ResistanceGameRecord> FinishedGames { get; internal set; } = [];
 
     /// <summary>Successful missions so far; three of them win the game for the resistance.</summary>
     public int ResistanceScore => MissionResults.Count(x => x.Succeeded);
@@ -138,6 +158,11 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
             return ResistanceOutcome.Failed(ResistanceFailure.NotEnoughPlayers, this);
         }
 
+        if (GameMaster.IsOn && ResistanceGameMaster.Check(GameMaster.SpyPlayerIds, Players) is not null)
+        {
+            return ResistanceOutcome.Failed(ResistanceFailure.SpiesNotChosen, this);
+        }
+
         if (ResistanceModules.StartFailure(this) is { } invalid)
         {
             return ResistanceOutcome.Failed(invalid, this);
@@ -164,6 +189,25 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
             return ResistanceOutcome.Failed(ResistanceFailure.NotOver, this);
         }
 
+        return ReturnToLobby();
+    }
+
+    /// <summary>
+    /// Ends a game that is being played, in any phase, and sends it back to the open lobby with the same players, rules
+    /// and modules, so the host can change them and start again. Nothing is kept of the game that was dropped.
+    /// </summary>
+    public ResistanceOutcome Abort()
+    {
+        if (!IsStarted)
+        {
+            return ResistanceOutcome.Failed(ResistanceFailure.NotStarted, this);
+        }
+
+        return ReturnToLobby();
+    }
+
+    private ResistanceOutcome ReturnToLobby()
+    {
         ResistanceDealer.Reset(this);
         StartedAt = null;
         Raise(new ResistanceRestarted(SessionId));

@@ -30,6 +30,18 @@ internal sealed class FakeResistanceGamesRepository : IResistanceGamesRepository
     public Task<ResistanceGame?> GetAsync(Guid sessionId, CancellationToken cancellationToken) =>
         Task.FromResult(_games.GetValueOrDefault(sessionId));
 
+    public Task<ResistanceSummarySource?> GetSummarySourceAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var game = _games.GetValueOrDefault(sessionId);
+        ResistanceSummarySource? source = game is null
+            ? null
+            : new ResistanceSummarySource(
+                [.. game.FinishedGames],
+                [.. game.Players.Select(x => new ResistanceSeatedPlayer(x.PlayerId, x.Name, x.Order))]);
+
+        return Task.FromResult(source);
+    }
+
     public Task<ResistanceLobbyState?> GetLobbyAsync(
         Guid sessionId, Guid? playerId, Guid? playerStamp, CancellationToken cancellationToken)
     {
@@ -43,6 +55,16 @@ internal sealed class FakeResistanceGamesRepository : IResistanceGamesRepository
                 playerId is { } id && game.Players.Any(x => x.PlayerId == id && x.IsHeldBy(playerStamp)));
 
         return Task.FromResult(lobby);
+    }
+
+    public Task<IReadOnlyList<Guid>> ListExpiredPlotWindowsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> expired = _games.Values
+            .Where(x => x.PlotWindowDeadline is { } deadline && deadline <= now)
+            .Select(x => x.SessionId)
+            .ToList();
+
+        return Task.FromResult(expired);
     }
 
     public async Task<bool> TryCreateAsync(ResistanceGame game, CancellationToken cancellationToken)

@@ -18,6 +18,11 @@ internal static class ResistanceErrors
 
     public static Error NotStarted => Error.Conflict("Resistance.NotStarted", "The game has not started yet.");
 
+    public static Error NoGameMaster => Error.NotFound("Resistance.NoGameMaster", "The game has no game master.");
+
+    public static Error NotGameMaster =>
+        Error.Forbidden("Resistance.NotGameMaster", "Only the game master chooses the spies.");
+
     public static Error GameOver => Error.Conflict("Resistance.GameOver", "The game is over.");
 
     /// <summary>The error of an action's outcome, or null when the action happened. Codes are pinned by the tests; the UI shows the message.</summary>
@@ -115,6 +120,12 @@ internal static class ResistanceErrors
             "Resistance.AlreadyExamined", "You already picked the player to examine."),
         ResistanceFailure.NotExamined => Error.Conflict(
             "Resistance.NotExamined", "Pick the player to examine first."),
+        ResistanceFailure.PlotWindowTimeoutLocked => Error.Conflict(
+            "Resistance.RulesLocked", "The plot card timeout can only be changed before the game starts."),
+        ResistanceFailure.InvalidPlotWindowTimeout => Error.Validation(
+            "Resistance.InvalidPlotWindowTimeout", "The plot card timeout must be off or between 10 and 600 seconds."),
+        ResistanceFailure.SpyPickingLocked => Error.Conflict(
+            "Resistance.RulesLocked", "The spy picking can only be changed before the game starts."),
         ResistanceFailure.BlindSpiesLocked => Error.Conflict(
             "Resistance.RulesLocked", "Blind Spies can only be switched before the game starts."),
         ResistanceFailure.ReverserLocked => Error.Conflict(
@@ -140,6 +151,19 @@ internal static class ResistanceErrors
             "There are too few spies for these characters: the Assassin takes one spy seat, and Deep Cover, the Blind Spy and the False Commander one each."),
         ResistanceFailure.BodyGuardNeedsCover => Error.Conflict(
             "Resistance.BodyGuardNeedsCover", "With 5 players the Body Guard needs Deep Cover or the False Commander."),
+        ResistanceFailure.GameMasterLocked => Error.Conflict(
+            "Resistance.RulesLocked", "The game master can only be changed before the game starts."),
+        ResistanceFailure.GameMasterHasSeat => Error.Conflict(
+            "Resistance.GameMasterHasSeat", "Remove the seat of the host or admin who plays before they run the game."),
+        ResistanceFailure.GameMasterOff => Error.Conflict(
+            "Resistance.GameMasterOff", "The game has no game master."),
+        ResistanceFailure.NotGameMaster => NotGameMaster,
+        ResistanceFailure.UnknownSpy => Error.Validation(
+            "Resistance.UnknownSpy", "A chosen spy is not a player of the game, or is chosen twice."),
+        ResistanceFailure.InvalidSpyCount => Error.Validation(
+            "Resistance.InvalidSpyCount", "Choose at least one spy and leave at least one player who is not a spy."),
+        ResistanceFailure.SpiesNotChosen => Error.Conflict(
+            "Resistance.SpiesNotChosen", "The game master has to choose the spies before the game starts."),
         _ => throw new ArgumentOutOfRangeException(nameof(failure), failure, "No error is defined for this failure."),
     };
 }

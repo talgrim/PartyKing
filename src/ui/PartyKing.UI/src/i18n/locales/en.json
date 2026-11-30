@@ -49,9 +49,20 @@
     "sitesLabel": "Sites",
     "settings": "Account settings",
     "logIn": "Log in",
-    "logOut": "Log out"
+    "logOut": "Log out",
+    "showViewport": "Show viewport size",
+    "hideViewport": "Hide viewport size"
   },
   "admin": {
+    "settingsSaved": "Settings saved.",
+    "siteSettings": {
+      "title": "Site settings",
+      "plotTimeoutDescription": "The time after which a Plot card window of the Resistance game closes by itself: players who hold a card and did not answer then count as not playing one. A game can set its own time or switch it off.",
+      "plotTimeoutEnabled": "Limit the time of the Plot card window",
+      "plotTimeoutSeconds": "Plot card window time in seconds",
+      "unit": "seconds ({{min}}–{{max}})",
+      "save": "Save"
+    },
     "allSessions": "All sessions",
     "title": "Admin",
     "checkingLogin": "Checking the login…",
@@ -141,6 +152,16 @@
     "qrTitle": "QR code to join the session",
     "refreshNote": "The code refreshes by itself. Close this window when everyone has joined.",
     "creating": "Creating the QR code…"
+  },
+  "viewport": {
+    "label": "Viewport size",
+    "visual": "visual",
+    "pixelRatio": "dpr",
+    "siteBar": "bar"
+  },
+  "chrome": {
+    "hide": "Hide the menu",
+    "show": "Show the menu"
   },
   "maximized": {
     "exit": "Exit full view",
@@ -529,7 +550,48 @@
       "title": "Game settings",
       "locked": "Settings are locked once the game starts",
       "started": "The game has already started, so the settings can't be changed.",
+      "spyPickingFailed": "Could not change how the spies are picked.",
+      "gameMasterFailed": "Could not change the game master.",
+      "spiesFailed": "Could not save the chosen spies.",
+      "gameMaster": {
+        "title": "Game master",
+        "description": "Run the game instead of playing it: you take no seat and choose the spies yourself, any number from one up to all but one of the players. Only you can see who you chose, and the game cannot start until you have chosen.",
+        "toggle": "I run this game and don't play",
+        "capacity": {
+          "Host": "The host",
+          "Admin": "An admin"
+        },
+        "otherRuns": "{{who}} runs this game.",
+        "takeOver": "Run it myself instead",
+        "spies": "Spies",
+        "chosen": "Chosen: {{count}}",
+        "problem": {
+          "none": "Choose at least one spy.",
+          "all": "Leave at least one player who is not a spy."
+        },
+        "saveHint": "The choice is saved once it is valid.",
+        "unfailable": "With so few spies they can never fail mission {{missions}}: it needs more Fail cards than there are spies."
+      },
+      "spyPicking": {
+        "title": "Picking the spies",
+        "description": "By default every player has the same chance to be a spy in each game. With Karmic picking, a player who has not been a spy for a while gets a slightly better chance, which evens out who plays the spies over a longer session. It is still random: nobody is ever sure to be a spy. Only the finished games count.",
+        "label": "How the spies are picked",
+        "default": "Default (equal chances)",
+        "karmic": "Karmic (a bit more likely after a long time as the Resistance)"
+      },
       "plotCardsFailed": "Could not change the Plot cards setting.",
+      "plotTimeoutFailed": "Could not change the Plot card window time.",
+      "plotTimeout": {
+        "label": "Time for the players who hold a card to decide",
+        "inherit": "Site setting",
+        "inheritValue": "Site setting ({{value}})",
+        "none": "no limit",
+        "seconds": "{{count}} s",
+        "off": "No limit",
+        "custom": "Custom time",
+        "unit": "seconds",
+        "invalid": "The time must be between {{min}} and {{max}} seconds."
+      },
       "plotCards": {
         "title": "Plot cards",
         "description": "An add-on in which the leader draws Plot cards at the start of every mission and deals them to the other players. The cards reveal information about roles or change the course of the round: taking over the lead, cancelling a vote, peeking at a mission card.",
@@ -587,6 +649,7 @@
       "hideLog": "Hide log",
       "restart": "Restart game",
       "end": "End game",
+      "close": "Close lobby",
       "start": "Start game",
       "startNeeds": "At least {{min}} players are needed",
       "refreshRules": "Refresh rules",
@@ -595,6 +658,23 @@
       "open": "Open the game",
       "seats": "Free a seat",
       "seatsHint": "Let a player who lost their device come back"
+    },
+    "summary": {
+      "open": "Summary of the games",
+      "title": "Summary of the games",
+      "loading": "Loading…",
+      "failed": "Could not load the summary.",
+      "empty": "No game has been finished in this lobby yet. A game that is aborted before it ends does not count.",
+      "totals_one": "{{count}} game finished: the resistance won {{resistance}}, the spies won {{spies}}.",
+      "totals_other": "{{count}} games finished: the resistance won {{resistance}}, the spies won {{spies}}.",
+      "player": "Player",
+      "games": "Games",
+      "resistance": "Resistance",
+      "spy": "Spy",
+      "switched": "Switched",
+      "winResistance": "Win % as resistance",
+      "winSpy": "Win % as spy",
+      "hint": "Resistance and Spy count the side a player was dealt. The win percentages go by the side they ended on, which a Defector may change. A player who left is dimmed."
     },
     "seats": {
       "title": "Free a seat",
@@ -629,8 +709,10 @@
       "playerCount": "{{current}}/{{max}} players",
       "rules": "Rules",
       "rulesTitle": "Resistance rules",
-      "endTitle": "End the game?",
-      "endBody": "The players are sent away and the game can't be resumed. A new one can be created afterwards.",
+      "abortTitle": "End the game?",
+      "abortBody": "The current game is dropped, but the lobby stays: the players, rules and modules are kept, so you can change them and start again.",
+      "closeTitle": "Close the lobby?",
+      "closeBody": "The players are sent away and the game can't be resumed. A new one can be created afterwards.",
       "iconGuide": "Icon guide"
     },
     "errors": {
@@ -649,10 +731,15 @@
       "missionCard": "Could not play the mission card.",
       "next": "Could not move on.",
       "restart": "Could not restart the game.",
-      "end": "Could not end the game.",
+      "abort": "Could not end the game.",
+      "close": "Could not close the lobby.",
       "examine": "Could not examine the player.",
       "confirmInquisition": "Could not confirm.",
       "assassinate": "Could not name the player."
+    },
+    "haptics": {
+      "label": "Vibration",
+      "hint": "Vibrate the phone when a plot card window waits for you"
     },
     "viewSwitch": {
       "label": "View",
@@ -723,7 +810,8 @@
       "reject": "Reject the approved team",
       "takeLead": "Take the lead",
       "confirmed": "Confirmed",
-      "pass": "I'm not playing a card"
+      "pass": "I'm not playing a card",
+      "timeLeft": "Time to decide: {{time}}"
     },
     "closeEye": {
       "seen": "{{name}} played: {{card}}",
@@ -946,9 +1034,9 @@
       "dealing": "{{who}} (crown): {{task}}. Then the team for {{mission}} is picked.",
       "confirmedMine": "Your confirmation is saved.",
       "confirmPrompt": "Confirm that you are not playing a card (or play it).",
-      "leaderWindow": "{{who}} (crown), but before they do anything, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{mine}}",
+      "leaderWindow": "{{who}} (crown), but before they do anything, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{mine}}",
       "mustPlayOpen": "{{name}} must play their mission card openly (“In the Spotlight”).",
-      "confidenceWindow": "The team ({{names}}) was approved ({{tally}}), but before it leaves, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{open}}{{mine}}",
+      "confidenceWindow": "The team ({{names}}) was approved ({{tally}}), but before it leaves, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{open}}{{mine}}",
       "waitingConfirm": "Waiting for confirmation: {{names}}.",
       "resolving": "{{who}} (crown) dealt the Plot cards. The players play the immediate cards and confirm they have seen the identity card; then the leader picks the team.{{confirm}}",
       "cardsPlayed": "Cards played: {{played}}/{{total}}.",
@@ -959,7 +1047,7 @@
       "playingMission": "The team ({{names}}) was approved ({{tally}}) and is on {{mission}}. {{progress}}{{rule}}{{mine}}{{open}}",
       "missionSucceeded": "The mission succeeded",
       "missionFailed": "The mission failed (Fail cards: {{count}})",
-      "peekWindow": "{{outcome}}. Score: {{score}}. Before the leader moves on, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{mine}}",
+      "peekWindow": "{{outcome}}. Score: {{score}}. Before the leader moves on, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{mine}}",
       "nextClick": "Click “Next”",
       "nextWait": "The leader or the host will click “Next”",
       "failCardsNote": "(Fail cards: {{count}})",

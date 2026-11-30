@@ -70,6 +70,17 @@ public class ResistanceEventsTests
     }
 
     [Fact]
+    public void Abort_RaisesRestarted()
+    {
+        var game = NewGame(ResistancePhase.Voting);
+
+        game.Abort();
+
+        Assert.Equal(
+            [typeof(ResistanceRestarted), typeof(ResistanceChanged)], game.DrainEvents().Select(x => x.GetType()));
+    }
+
+    [Fact]
     public void SelectTeam_RaisesTheSubmittedTeam()
     {
         var game = NewGame(ResistancePhase.SelectingTeam);

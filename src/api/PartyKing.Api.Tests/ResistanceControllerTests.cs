@@ -1,10 +1,13 @@
 using PartyKing.Application.Demo.Models;
 using PartyKing.Domain.Entities.Auth;
 using PartyKing.API.Cookies;
+using System.Reflection;
 using ErrorOr;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
+using PartyKing.API.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using PartyKing.API.Controllers.Games.Resistance;
 using PartyKing.Application.Games.Services.Base;
@@ -58,6 +61,172 @@ public class ResistanceControllerTests
 
         Assert.Same(online, Assert.IsType<OkObjectResult>(result).Value);
         Assert.Equal((_sessionId, (Guid?)_playerId), _presenceService.LastCall);
+    }
+
+    [Theory]
+    [InlineData(45)]
+    [InlineData(0)]
+    [InlineData(null)]
+    public async Task SetPlotWindowTimeout_PassesTheSecondsToTheLobbyService_AndAnswersWithTheGame(int? seconds)
+    {
+        var game = Game();
+        _lobbyService.PlotWindowTimeoutResult = game;
+
+        var result = await _lifecycle.SetPlotWindowTimeout(
+            _sessionId, new ResistancePlotWindowTimeoutRequestDto(seconds), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastPlotWindowTimeout!.Value;
+        Assert.Equal((_sessionId, seconds), (call.SessionId, call.Seconds));
+    }
+
+    [Theory]
+    [InlineData(ResistanceSpyPickingDto.Default)]
+    [InlineData(ResistanceSpyPickingDto.Karmic)]
+    public async Task SetSpyPicking_PassesTheChoiceToTheLobbyService_AndAnswersWithTheGame(ResistanceSpyPickingDto picking)
+    {
+        var game = Game();
+        _lobbyService.SpyPickingResult = game;
+
+        var result = await _lifecycle.SetSpyPicking(
+            _sessionId, new ResistanceSpyPickingRequestDto(picking), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastSpyPicking!.Value;
+        Assert.Equal((_sessionId, picking), (call.SessionId, call.SpyPicking));
+    }
+
+    [Fact]
+    public async Task SetSpyPicking_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.SpyPickingResult = Error.Conflict("Resistance.RulesLocked", "Locked");
+
+        var result = await _lifecycle.SetSpyPicking(
+            _sessionId, new ResistanceSpyPickingRequestDto(ResistanceSpyPickingDto.Karmic), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public void SetSpyPicking_IsASessionRoute_ForPutOnTheRulesPath()
+    {
+        var method = typeof(ResistanceController).GetMethod(nameof(ResistanceController.SetSpyPicking))!;
+
+        Assert.NotNull(method.GetCustomAttribute<RequireSessionAccessAttribute>());
+        Assert.Equal(
+            "rules/spy-picking",
+            Assert.IsType<HttpPutAttribute>(method.GetCustomAttributes<HttpMethodAttribute>().Single()).Template);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetGameMaster_PassesTheSwitchToTheLobbyService_AndAnswersWithTheGame(bool enabled)
+    {
+        var game = Game();
+        _lobbyService.GameMasterResult = game;
+
+        var result = await _lifecycle.SetGameMaster(
+            _sessionId, new ResistanceGameMasterRequestDto(enabled), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastGameMaster!.Value;
+        Assert.Equal((_sessionId, enabled), (call.SessionId, call.Enabled));
+    }
+
+    [Fact]
+    public async Task SetGameMaster_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.GameMasterResult = Error.Conflict("Resistance.GameMasterHasSeat", "Seated");
+
+        var result = await _lifecycle.SetGameMaster(
+            _sessionId, new ResistanceGameMasterRequestDto(true), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task SetSpies_PassesTheIdsToTheLobbyService_AndAnswersWithTheGame()
+    {
+        var game = Game();
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        _lobbyService.SpiesResult = game;
+
+        var result = await _lifecycle.SetSpies(
+            _sessionId, new ResistanceSpiesRequestDto(ids), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastSpies!.Value;
+        Assert.Equal(ids, call.PlayerIds);
+    }
+
+    [Fact]
+    public async Task SetSpies_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.SpiesResult = Error.Forbidden("Resistance.NotGameMaster", "Not you");
+
+        var result = await _lifecycle.SetSpies(
+            _sessionId, new ResistanceSpiesRequestDto([]), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task GetGameMaster_AnswersWithTheGameMastersOwnReading()
+    {
+        var reading = new ResistanceGameMasterDto(ResistanceGameMasterCapacityDto.Host, [Guid.NewGuid()]);
+        _lobbyService.GameMasterReadResult = reading;
+
+        var result = await _lifecycle.GetGameMaster(_sessionId, CancellationToken.None);
+
+        Assert.Same(reading, Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(_sessionId, _lobbyService.LastGameMasterRead!.Value.SessionId);
+    }
+
+    [Fact]
+    public async Task GetGameMaster_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.GameMasterReadResult = Error.Forbidden("Resistance.NotGameMaster", "Not you");
+
+        var result = await _lifecycle.GetGameMaster(_sessionId, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(nameof(ResistanceController.SetGameMaster), typeof(HttpPutAttribute), "game-master")]
+    [InlineData(nameof(ResistanceController.SetSpies), typeof(HttpPutAttribute), "game-master/spies")]
+    [InlineData(nameof(ResistanceController.GetGameMaster), typeof(HttpGetAttribute), "game-master")]
+    public void TheGameMasterActions_AreSessionRoutes_OnTheirOwnPaths(string action, Type verb, string template)
+    {
+        var method = typeof(ResistanceController).GetMethod(action)!;
+
+        Assert.NotNull(method.GetCustomAttribute<RequireSessionAccessAttribute>());
+        var attribute = Assert.Single(method.GetCustomAttributes<HttpMethodAttribute>());
+        Assert.IsType(verb, attribute);
+        Assert.Equal(template, attribute.Template);
+    }
+
+    [Fact]
+    public async Task SetPlotWindowTimeout_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.PlotWindowTimeoutResult = Error.Conflict("Resistance.PlotWindowTimeoutLocked", "Locked");
+
+        var result = await _lifecycle.SetPlotWindowTimeout(
+            _sessionId, new ResistancePlotWindowTimeoutRequestDto(30), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public void SetPlotWindowTimeout_IsASessionRoute_ForPutOnTheRulesPath()
+    {
+        var method = typeof(ResistanceController).GetMethod(nameof(ResistanceController.SetPlotWindowTimeout))!;
+
+        Assert.NotNull(method.GetCustomAttribute<RequireSessionAccessAttribute>());
+        Assert.Equal(
+            "rules/plot-window-timeout",
+            Assert.IsType<HttpPutAttribute>(method.GetCustomAttributes<HttpMethodAttribute>().Single()).Template);
     }
 
     [Fact]
@@ -157,6 +326,28 @@ public class ResistanceControllerTests
         _roundService.Result = error;
 
         var result = await _lifecycle.Restart(_sessionId, CancellationToken.None);
+
+        Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task Abort_PassesTheCallerToTheService()
+    {
+        _roundService.Result = Game();
+
+        var result = await _lifecycle.Abort(_sessionId, CancellationToken.None);
+
+        Assert.Equal(("abort", _sessionId, null, _playerId), _roundService.LastCall);
+        Assert.IsType<OkObjectResult>(result);
+    }
+
+    [Theory]
+    [MemberData(nameof(Errors))]
+    public async Task Abort_MapsServiceErrorsToTheirStatusCodes(Error error, int status)
+    {
+        _roundService.Result = error;
+
+        var result = await _lifecycle.Abort(_sessionId, CancellationToken.None);
 
         Assert.Equal(status, Assert.IsType<ObjectResult>(result).StatusCode);
     }
@@ -293,7 +484,7 @@ public class ResistanceControllerTests
         IsOpen = true,
         MaxPlayers = 10,
         MissionNumber = 1,
-        Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false)
+        Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false, null, ResistanceSpyPickingDto.Default)
     };
 
     /// <summary>Only the player cookie of the Resistance game is read; the rest is not used by the controller.</summary>

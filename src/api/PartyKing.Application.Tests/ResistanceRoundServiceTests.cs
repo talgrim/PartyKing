@@ -642,6 +642,61 @@ public class ResistanceRoundServiceTests : ResistanceServiceTestBase
     }
 
     [Fact]
+    public async Task Abort_WhileTheGameIsOn_ReturnsToTheOpenLobbyWithTheSamePlayers()
+    {
+        var ct = CancellationToken.None;
+        var (callers, _) = await StartWithTeamAsync(5);
+
+        var before = _notifier.Changes.Count;
+        var aborted = await _roundService.AbortAsync(_id, Host, ct);
+
+        Assert.False(aborted.IsError);
+        var game = aborted.Value;
+        Assert.Null(game.StartedAt);
+        Assert.True(game.IsOpen);
+        Assert.Equal(5, game.Players.Count);
+        Assert.Null(game.LeaderPlayerId);
+        Assert.Equal(1, game.MissionNumber);
+        Assert.All(callers, x => Assert.Null(_lobbyService.GetAsync(_id, x, ct).Result.Value.YourRole));
+        Assert.Equal(before + 1, _notifier.Changes.Count);
+    }
+
+    [Fact]
+    public async Task Abort_ThenStart_DealsANewGameToTheSamePlayers()
+    {
+        var ct = CancellationToken.None;
+        await StartWithTeamAsync(5);
+        await _roundService.AbortAsync(_id, Host, ct);
+
+        var started = await _roundService.StartAsync(_id, Host, ct);
+
+        Assert.False(started.IsError);
+        Assert.NotNull(started.Value.StartedAt);
+        Assert.Equal(5, started.Value.Players.Count);
+    }
+
+    [Fact]
+    public async Task Abort_BeforeTheStart_Conflicts()
+    {
+        await OpenGameAndJoinAsync(5);
+
+        var result = await _roundService.AbortAsync(_id, Host, CancellationToken.None);
+
+        Assert.Equal("Resistance.NotStarted", result.FirstError.Code);
+    }
+
+    [Fact]
+    public async Task Abort_IsNotForPlayers()
+    {
+        var (callers, _) = await StartWithTeamAsync(5);
+
+        var result = await _roundService.AbortAsync(_id, callers[0], CancellationToken.None);
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorType.Forbidden, result.FirstError.Type);
+    }
+
+    [Fact]
     public async Task AnApproval_ResetsTheRejectionCount()
     {
         var ct = CancellationToken.None;

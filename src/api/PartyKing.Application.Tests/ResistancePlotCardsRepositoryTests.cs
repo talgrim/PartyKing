@@ -17,8 +17,11 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     private string ConnectionString => $"Data Source={Path.Combine(_directory, "PartyKing.db")}";
     private ServiceProvider _provider = null!;
     private IDbContextFactory<WriterDbContext> _writer = null!;
+    private readonly FakeClock _clock = new();
+    private readonly FakeSiteSettingsService _siteSettings = new();
     private ResistanceGamesRepository _repository = null!;
     private Guid _sessionId;
+    private int? _ownTimeout;
 
     public async Task InitializeAsync()
     {
@@ -42,7 +45,7 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
 
         _repository = new ResistanceGamesRepository(
             _provider.GetRequiredService<IDbContextFactory<ReaderDbContext>>(),
-            _writer, _metrics, new NullDomainEventDispatcher());
+            _writer, _metrics, new NullDomainEventDispatcher(), _siteSettings, _clock);
     }
 
     public async Task DisposeAsync()
@@ -62,6 +65,7 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     {
         var game = new ResistanceGame { SessionId = _sessionId, CreatedAt = DateTimeOffset.UtcNow, IsOpen = true };
         game.Rules.PlotCardsEnabled = plotCards;
+        game.Rules.PlotWindowTimeoutSeconds = _ownTimeout;
         if (withoutImmediateCards)
         {
             game.Rules.PlotDeck[ResistancePlotCardType.OverheardConversation] = 0;
@@ -726,22 +730,32 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     }
 
     /// <summary>A started 5-player game whose team was approved and waits in the confidence window, with the one drawn In the Spotlight dealt.</summary>
-    private async Task<(ResistanceGame Game, ResistancePlotCard Card)> PlayingWithSpotlightAsync()
+    /// <param name="secondHolder">Gives another player a No Confidence before the vote, so the window still waits for them after the Spotlight is played.</param>
+    private async Task<(ResistanceGame Game, ResistancePlotCard Card)> PlayingWithSpotlightAsync(bool secondHolder = false)
     {
         var game = await StartAsync(5, plotCards: true, onlyType: ResistancePlotCardType.InTheSpotlight);
         await DealAsync(game);
+        game = await ReloadAsync();
+        var spotlight = game.PlotCards.Single(x => x.Location == ResistancePlotCardLocation.Hand);
+        if (secondHolder)
+        {
+            var other = game.Players.First(x => x.PlayerId != spotlight.HolderPlayerId).PlayerId;
+            await SetCardAsync(SpareCardId(game), other, ResistancePlotCardLocation.Hand, ResistancePlotCardType.NoConfidence);
+        }
+
         await SelectTeamAndVoteAsync(await ReloadAsync(), approve: true, passWindows: false);
         game = await ReloadAsync();
         Assert.Equal(ResistancePhase.ConfidenceWindow, game.Phase);
 
-        return (game, game.PlotCards.Single(x => x.Location == ResistancePlotCardLocation.Hand));
+        return (game, game.PlotCards.Single(x => x.CardId == spotlight.CardId));
     }
 
     [Fact]
     public async Task InTheSpotlight_ForcesATeamMemberToPlayOpenlyWithoutAskingForAConfirmation()
     {
         var ct = CancellationToken.None;
-        var (game, card) = await PlayingWithSpotlightAsync();
+        // Somebody else still holds a card, so the window goes on after the play
+        var (game, card) = await PlayingWithSpotlightAsync(secondHolder: true);
         var target = game.Players.First(x => x.IsOnTeam && x.PlayerId != card.HolderPlayerId);
 
         var played = await PlayPlotCardAsync(card.HolderPlayerId, card.CardId, target.PlayerId);
@@ -754,20 +768,35 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ConfidenceWindow_BlocksTheMissionCardsUntilEveryoneConfirmed()
+    public async Task InTheSpotlight_PlayedFromTheOnlyHandCard_EndsTheWindowAndStartsTheMission()
+    {
+        var (game, card) = await PlayingWithSpotlightAsync();
+        var target = game.Players.First(x => x.IsOnTeam && x.PlayerId != card.HolderPlayerId);
+
+        var played = await PlayPlotCardAsync(card.HolderPlayerId, card.CardId, target.PlayerId);
+
+        Assert.Null(played.Failure);
+        var after = await ReloadAsync();
+        Assert.Equal(ResistancePhase.PlayingMission, after.Phase);
+        Assert.Equal(target.PlayerId, ResistancePlotCardQueries.OpenMissionPlayerId(after));
+        Assert.Null(after.PlotWindowDeadline);
+    }
+
+    [Fact]
+    public async Task ConfidenceWindow_BlocksTheMissionCardsUntilTheHolderConfirmed()
     {
         var ct = CancellationToken.None;
-        var (game, _) = await PlayingWithSpotlightAsync();
+        var (game, card) = await PlayingWithSpotlightAsync();
         var member = game.Players.First(x => x.IsOnTeam);
 
         Assert.Equal(ResistanceFailure.NoApprovedTeam, (await PlayMissionCardAsync(member.PlayerId, true)).Failure);
-        foreach (var player in game.Players.Take(4))
+        foreach (var player in game.Players.Where(x => x.PlayerId != card.HolderPlayerId))
         {
             await PassLeaderWindowAsync(player.PlayerId);
         }
 
         Assert.Equal(ResistancePhase.ConfidenceWindow, (await ReloadAsync()).Phase);
-        await PassLeaderWindowAsync(game.Players[4].PlayerId);
+        await PassLeaderWindowAsync(card.HolderPlayerId!.Value);
 
         Assert.Equal(ResistancePhase.PlayingMission, (await ReloadAsync()).Phase);
         Assert.Null((await PlayMissionCardAsync(member.PlayerId, true)).Failure);
@@ -777,13 +806,14 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     public async Task NoConfidence_GivesBackAnInTheSpotlightPlayedInTheSameWindow()
     {
         var ct = CancellationToken.None;
-        var (game, spotlight) = await PlayingWithSpotlightAsync();
+        // The other holder keeps the window open after the Spotlight is played
+        var (game, spotlight) = await PlayingWithSpotlightAsync(secondHolder: true);
         var target = game.Players.First(x => x.IsOnTeam && x.PlayerId != spotlight.HolderPlayerId).PlayerId;
+        var otherCard = game.PlotCards.Single(x => x.Type == ResistancePlotCardType.NoConfidence && x.Location == ResistancePlotCardLocation.Hand);
+        var other = otherCard.HolderPlayerId!.Value;
         await PlayPlotCardAsync(spotlight.HolderPlayerId, spotlight.CardId, target);
-        var other = game.Players.First(x => x.PlayerId != spotlight.HolderPlayerId).PlayerId;
-        await SetCardAsync(SpareCardId(game), other, ResistancePlotCardLocation.Hand, ResistancePlotCardType.NoConfidence);
 
-        var played = await PlayNoConfidenceAsync(other, SpareCardId(game));
+        var played = await PlayNoConfidenceAsync(other, otherCard.CardId);
 
         Assert.Null(played.Failure);
         var after = await ReloadAsync();
@@ -839,9 +869,10 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     public async Task InTheSpotlight_CanOnlyBePlayedByItsHolderAndOnlyOnce()
     {
         var ct = CancellationToken.None;
-        var (game, card) = await PlayingWithSpotlightAsync();
+        // The stranger holds a card, so the window is still open when the Spotlight is played a second time
+        var (game, card) = await PlayingWithSpotlightAsync(secondHolder: true);
         var target = game.Players.First(x => x.IsOnTeam && x.PlayerId != card.HolderPlayerId).PlayerId;
-        var stranger = game.Players.First(x => x.PlayerId != card.HolderPlayerId).PlayerId;
+        var stranger = game.PlotCards.Single(x => x.Type == ResistancePlotCardType.NoConfidence && x.Location == ResistancePlotCardLocation.Hand).HolderPlayerId!.Value;
 
         var byStranger = await PlayPlotCardAsync(stranger, card.CardId, target);
         await PlayPlotCardAsync(card.HolderPlayerId, card.CardId, target);
@@ -1055,19 +1086,20 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task StrongLeader_WindowEndsWhenEveryoneConfirmedAndKeepsTheLeader()
+    public async Task StrongLeader_WindowEndsWhenTheHolderConfirmedAndKeepsTheLeader()
     {
         var ct = CancellationToken.None;
-        var (game, _) = await InLeaderWindowAsync();
+        var (game, card) = await InLeaderWindowAsync();
         var leader = game.LeaderPlayerId;
 
-        foreach (var player in game.Players.Take(4))
+        // Only the holder of a card is waited for: the others confirming changes nothing
+        foreach (var player in game.Players.Where(x => x.PlayerId != card.HolderPlayerId))
         {
             Assert.Null((await PassLeaderWindowAsync(player.PlayerId)).Failure);
         }
 
         Assert.Equal(ResistancePhase.LeaderWindow, (await ReloadAsync()).Phase);
-        await PassLeaderWindowAsync(game.Players[4].PlayerId);
+        await PassLeaderWindowAsync(card.HolderPlayerId!.Value);
         var after = await ReloadAsync();
         Assert.Equal((ResistancePhase.SelectingTeam, leader), (after.Phase, after.LeaderPlayerId));
     }
@@ -1118,18 +1150,18 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task NoConfidence_TheMissionStartsOnlyWhenEveryoneConfirmed()
+    public async Task NoConfidence_TheMissionStartsOnlyWhenTheHolderConfirmed()
     {
         var ct = CancellationToken.None;
-        var (game, _) = await InConfidenceWindowAsync();
+        var (game, card) = await InConfidenceWindowAsync();
 
-        foreach (var player in game.Players.Take(4))
+        foreach (var player in game.Players.Where(x => x.PlayerId != card.HolderPlayerId))
         {
             await PassLeaderWindowAsync(player.PlayerId);
         }
 
         Assert.Equal(ResistancePhase.ConfidenceWindow, (await ReloadAsync()).Phase);
-        await PassLeaderWindowAsync(game.Players[4].PlayerId);
+        await PassLeaderWindowAsync(card.HolderPlayerId!.Value);
         var after = await ReloadAsync();
         Assert.Equal((ResistancePhase.PlayingMission, 0), (after.Phase, after.RejectedTeams));
     }
@@ -1228,7 +1260,7 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task PeekWindow_BlocksContinueUntilEveryoneConfirmedAndThenEndsThePeeking()
+    public async Task PeekWindow_BlocksContinueUntilTheHolderConfirmedAndThenEndsThePeeking()
     {
         var ct = CancellationToken.None;
         var (game, card) = await AfterTheMissionWithCloseEyeAsync();
@@ -1237,13 +1269,13 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
 
         Assert.Equal(ResistanceFailure.NothingToContinue, (await ContinueAsync(game.LeaderPlayerId, true)).Failure);
         Assert.Single((await ReloadAsync()).MissionResults);
-        foreach (var player in game.Players.Take(4))
+        foreach (var player in game.Players.Where(x => x.PlayerId != holder))
         {
             await PassLeaderWindowAsync(player.PlayerId);
         }
 
         Assert.Equal(ResistancePhase.PeekWindow, (await ReloadAsync()).Phase);
-        await PassLeaderWindowAsync(game.Players[4].PlayerId);
+        await PassLeaderWindowAsync(holder);
 
         Assert.Equal(ResistancePhase.MissionResult, (await ReloadAsync()).Phase);
         Assert.Equal(ResistanceFailure.CardNotPlayableNow, (await PeekMissionCardAsync(holder, card.CardId, target)).Failure);
@@ -1305,5 +1337,90 @@ public class ResistancePlotCardsRepositoryTests : IAsyncLifetime
         await SelectTeamAndVoteAsync(await ReloadAsync(), approve: true, passWindows: false);
 
         Assert.Equal(ResistancePhase.PlayingMission, (await ReloadAsync()).Phase);
+    }
+
+    [Fact]
+    public async Task AWindowThatOpened_GetsADeadlineFromTheSiteTimeoutInTheSameSave()
+    {
+        _siteSettings.PlotWindowTimeoutSeconds = 45;
+
+        var (game, _) = await InLeaderWindowAsync();
+
+        Assert.Equal(_clock.UtcNow, game.PlotWindowOpenedAt);
+        Assert.Equal(_clock.UtcNow.AddSeconds(45), game.PlotWindowDeadline);
+    }
+
+    [Fact]
+    public async Task AWindowOfAGameWithItsOwnTimeout_UsesItInsteadOfTheSiteOne()
+    {
+        _siteSettings.PlotWindowTimeoutSeconds = 45;
+        _ownTimeout = 20;
+
+        var (game, _) = await InLeaderWindowAsync();
+
+        Assert.Equal(_clock.UtcNow.AddSeconds(20), game.PlotWindowDeadline);
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(null, 0)]
+    public async Task AWindowWithTheTimeoutOff_HasNoDeadline(int? gameSeconds, int? siteSeconds)
+    {
+        _siteSettings.PlotWindowTimeoutSeconds = siteSeconds ?? 60;
+        _ownTimeout = gameSeconds;
+
+        var (game, _) = await InLeaderWindowAsync();
+
+        Assert.Equal(_clock.UtcNow, game.PlotWindowOpenedAt);
+        Assert.Null(game.PlotWindowDeadline);
+        Assert.Empty(await _repository.ListExpiredPlotWindowsAsync(_clock.UtcNow.AddDays(1), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheDeadlineIsKeptWhileTheWindowIsOpen_AndGoneWhenItEnds()
+    {
+        var (game, card) = await InLeaderWindowAsync();
+        var deadline = game.PlotWindowDeadline;
+        Assert.NotNull(deadline);
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        Assert.Equal(deadline, (await ReloadAsync()).PlotWindowDeadline);
+
+        await PassLeaderWindowAsync(card.HolderPlayerId!.Value);
+        var after = await ReloadAsync();
+        Assert.Equal(ResistancePhase.SelectingTeam, after.Phase);
+        Assert.Null(after.PlotWindowOpenedAt);
+        Assert.Null(after.PlotWindowDeadline);
+    }
+
+    [Fact]
+    public async Task ExpiredWindows_AreListedOnlyOnceTheirDeadlinePassed()
+    {
+        var (game, _) = await InLeaderWindowAsync();
+        var deadline = game.PlotWindowDeadline!.Value;
+        var ct = CancellationToken.None;
+
+        Assert.Empty(await _repository.ListExpiredPlotWindowsAsync(deadline.AddSeconds(-1), ct));
+        Assert.Equal([_sessionId], await _repository.ListExpiredPlotWindowsAsync(deadline, ct));
+    }
+
+    [Fact]
+    public async Task ExpiringAWindow_EndsItThroughTheRepositoryAndClearsTheDeadline()
+    {
+        var (game, card) = await InLeaderWindowAsync();
+        var deadline = game.PlotWindowDeadline!.Value;
+
+        var outcome = await _repository.UpdateAsync(
+            _sessionId,
+            "test",
+            ResistanceOutcome.NoGame,
+            x => x.ExpirePlotWindow(deadline),
+            CancellationToken.None);
+
+        Assert.True(outcome.Changed);
+        var after = await ReloadAsync();
+        Assert.Equal(ResistancePhase.SelectingTeam, after.Phase);
+        Assert.Null(after.PlotWindowDeadline);
+        Assert.Equal(ResistancePlotCardLocation.Hand, after.PlotCards.Single(x => x.CardId == card.CardId).Location);
     }
 }

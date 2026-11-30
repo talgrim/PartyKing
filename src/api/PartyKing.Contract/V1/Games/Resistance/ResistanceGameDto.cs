@@ -12,6 +12,12 @@ public class ResistanceGameDto
     /// <summary>Whether guests may join.</summary>
     public bool IsOpen { get; set; }
 
+    /// <summary>
+    /// In which capacity the game is run by a game master who does not play; null when nobody runs it. Public: only
+    /// who runs the game, never the spies they chose.
+    /// </summary>
+    public ResistanceGameMasterCapacityDto? GameMaster { get; set; }
+
     /// <summary>The players in seating order.</summary>
     public IReadOnlyList<ResistancePlayerDto> Players { get; set; } = [];
 
@@ -145,6 +151,12 @@ public class ResistanceGameDto
     /// Who confirmed in the leader, confidence or peek window (a playable plot card is out there), never who holds a card.
     /// </summary>
     public IReadOnlyList<Guid> LeaderWindowPassedPlayerIds { get; set; } = [];
+
+    /// <summary>
+    /// While a plot card window waits for the players who hold a card and has a timeout: the seconds left until it ends
+    /// by itself (0 until the server notices). Public, and null outside a window or without a timeout.
+    /// </summary>
+    public int? PlotWindowSecondsLeft { get; set; }
 
     /// <summary>The mission cards the caller looked at with Keeping a Close Eye this mission.</summary>
     public IReadOnlyList<ResistanceMissionPeekDto> YourPeeks { get; set; } = [];

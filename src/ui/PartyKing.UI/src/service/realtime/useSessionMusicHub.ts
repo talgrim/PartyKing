@@ -26,6 +26,8 @@ import {
   resistanceKey,
   resistanceClaimableSeatsKey,
   resistanceLobbyKey,
+  resistanceSummaryKey,
+  resistanceGameMasterKey,
   resistancePresenceKey,
   ringoLobbyKey,
   SESSION_HUB_TOPICS,
@@ -79,6 +81,8 @@ const revalidateSession = (sessionId: string, topics: readonly SessionHubTopic[]
   }
   if (topics.includes('resistance')) {
     void mutate(resistanceKey(sessionId));
+    void mutate(resistanceSummaryKey(sessionId));
+    void mutate(resistanceGameMasterKey(sessionId));
   }
   if (topics.includes('resistanceLobby')) {
     void mutate(resistanceLobbyKey(sessionId));
@@ -217,6 +221,8 @@ export const useSessionMusicHub = (
         clearTimeout(resistanceTimer);
         resistanceTimer = setTimeout(() => {
           void mutate(resistanceKey(sessionId));
+          void mutate(resistanceSummaryKey(sessionId));
+          void mutate(resistanceGameMasterKey(sessionId));
         }, RESISTANCE_REVALIDATE_DEBOUNCE_MS + Math.random() * RESISTANCE_REVALIDATE_JITTER_MS);
       });
 

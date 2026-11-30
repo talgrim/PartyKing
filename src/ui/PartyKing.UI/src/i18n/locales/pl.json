@@ -49,9 +49,20 @@
     "sitesLabel": "Serwisy",
     "settings": "Ustawienia konta",
     "logIn": "Zaloguj się",
-    "logOut": "Wyloguj się"
+    "logOut": "Wyloguj się",
+    "showViewport": "Pokaż rozmiar widoku",
+    "hideViewport": "Ukryj rozmiar widoku"
   },
   "admin": {
+    "settingsSaved": "Ustawienia zapisane.",
+    "siteSettings": {
+      "title": "Ustawienia strony",
+      "plotTimeoutDescription": "Czas, po którym okno kart Intryg w grze Ruch Oporu samo się zamyka: gracze z kartą w ręku, którzy nie odpowiedzieli, są wtedy uznani za niezagrywających karty. Gra może ustawić własny czas albo go wyłączyć.",
+      "plotTimeoutEnabled": "Ograniczaj czas okna kart Intryg",
+      "plotTimeoutSeconds": "Czas okna kart Intryg w sekundach",
+      "unit": "sekund ({{min}}–{{max}})",
+      "save": "Zapisz"
+    },
     "allSessions": "Wszystkie sesje",
     "title": "Administrator",
     "checkingLogin": "Sprawdzanie logowania…",
@@ -143,6 +154,16 @@
     "qrTitle": "Kod QR do dołączenia do sesji",
     "refreshNote": "Kod odświeża się sam. Zamknij to okno, gdy wszyscy dołączą.",
     "creating": "Tworzenie kodu QR…"
+  },
+  "viewport": {
+    "label": "Rozmiar widoku",
+    "visual": "widoczny",
+    "pixelRatio": "dpr",
+    "siteBar": "pasek"
+  },
+  "chrome": {
+    "hide": "Ukryj menu",
+    "show": "Pokaż menu"
   },
   "maximized": {
     "exit": "Wyjdź z pełnego widoku",
@@ -541,7 +562,48 @@
       "title": "Ustawienia gry",
       "locked": "Ustawienia są zablokowane po rozpoczęciu gry",
       "started": "Gra już się rozpoczęła, więc ustawień nie można zmienić.",
+      "spyPickingFailed": "Nie udało się zmienić sposobu losowania szpiegów.",
+      "gameMasterFailed": "Nie udało się zmienić mistrza gry.",
+      "spiesFailed": "Nie udało się zapisać wybranych szpiegów.",
+      "gameMaster": {
+        "title": "Mistrz gry",
+        "description": "Poprowadź grę zamiast w niej grać: nie zajmujesz miejsca i sam wybierasz szpiegów, w dowolnej liczbie od jednego do wszystkich graczy z wyjątkiem jednego. Tylko Ty widzisz ten wybór, a gra nie wystartuje, dopóki go nie dokonasz.",
+        "toggle": "Prowadzę tę grę i w niej nie gram",
+        "capacity": {
+          "Host": "Gospodarz",
+          "Admin": "Administrator"
+        },
+        "otherRuns": "{{who}} prowadzi tę grę.",
+        "takeOver": "Przejmij prowadzenie",
+        "spies": "Szpiedzy",
+        "chosen": "Wybrani: {{count}}",
+        "problem": {
+          "none": "Wybierz co najmniej jednego szpiega.",
+          "all": "Zostaw co najmniej jednego gracza, który nie jest szpiegiem."
+        },
+        "saveHint": "Wybór zapisze się, gdy będzie poprawny.",
+        "unfailable": "Przy tak małej liczbie szpiegów nigdy nie utrudnią oni misji {{missions}}: wymaga ona więcej kart Porażka, niż jest szpiegów."
+      },
+      "spyPicking": {
+        "title": "Losowanie szpiegów",
+        "description": "Domyślnie w każdej grze każdy gracz ma takie same szanse na szpiega. Przy losowaniu Karmicznym gracz, który od dłuższego czasu nie był szpiegiem, ma nieco większą szansę nim zostać, co wyrównuje, kto gra szpiegów podczas dłuższej sesji. Nadal decyduje los: nikt nie ma pewności, że będzie szpiegiem. Liczą się tylko zakończone gry.",
+        "label": "Jak losowani są szpiedzy",
+        "default": "Domyślnie (równe szanse)",
+        "karmic": "Karmiczne (nieco większa szansa po długim czasie w Ruchu Oporu)"
+      },
       "plotCardsFailed": "Nie udało się zmienić ustawienia kart Intryg.",
+      "plotTimeoutFailed": "Nie udało się zmienić czasu okna kart Intryg.",
+      "plotTimeout": {
+        "label": "Czas na decyzję graczy z kartą",
+        "inherit": "Ustawienie strony",
+        "inheritValue": "Ustawienie strony ({{value}})",
+        "none": "bez limitu",
+        "seconds": "{{count}} s",
+        "off": "Bez limitu",
+        "custom": "Własny czas",
+        "unit": "sekund",
+        "invalid": "Czas musi mieścić się między {{min}} a {{max}} sekund."
+      },
       "plotCards": {
         "title": "Karty Intryg",
         "description": "Dodatek, w którym Lider na początku każdej misji dobiera karty Intryg i rozdaje je innym graczom. Karty dają informacje o rolach albo zmieniają przebieg rundy: przejęcie przywództwa, unieważnienie głosowania, podgląd karty Misji.",
@@ -599,6 +661,7 @@
       "hideLog": "Ukryj log",
       "restart": "Zagraj ponownie",
       "end": "Zakończ grę",
+      "close": "Zamknij lobby",
       "start": "Rozpocznij grę",
       "startNeeds": "Potrzeba co najmniej {{min}} graczy",
       "refreshRules": "Odśwież zasady",
@@ -607,6 +670,22 @@
       "open": "Otwórz grę",
       "seats": "Zwolnij miejsce",
       "seatsHint": "Pozwól wrócić graczowi, który stracił swoje urządzenie"
+    },
+    "summary": {
+      "open": "Podsumowanie gier",
+      "title": "Podsumowanie gier",
+      "loading": "Ładowanie…",
+      "failed": "Nie udało się wczytać podsumowania.",
+      "empty": "W tym lobby nie skończyła się jeszcze żadna gra. Gra przerwana przed końcem się nie liczy.",
+      "totals": "Zakończone gry: {{count}}. Ruch Oporu wygrał {{resistance}}, szpiedzy wygrali {{spies}}.",
+      "player": "Gracz",
+      "games": "Gry",
+      "resistance": "Ruch Oporu",
+      "spy": "Szpieg",
+      "switched": "Zmiany stron",
+      "winResistance": "Wygrane % w Ruchu Oporu",
+      "winSpy": "Wygrane % jako szpieg",
+      "hint": "Ruch Oporu i Szpieg to strona, którą gracz dostał na początku. Procent wygranych liczymy według strony, po której skończył grę, a Dezerter może ją zmienić. Gracz, który odszedł, jest przyciemniony."
     },
     "seats": {
       "title": "Zwolnij miejsce",
@@ -641,8 +720,10 @@
       "playerCount": "{{current}}/{{max}} graczy",
       "rules": "Zasady",
       "rulesTitle": "Zasady gry Resistance",
-      "endTitle": "Zakończyć grę?",
-      "endBody": "Gracze zostaną odesłani, a gry nie będzie można wznowić. Potem można utworzyć nową.",
+      "abortTitle": "Zakończyć grę?",
+      "abortBody": "Obecna gra zostanie przerwana, ale lobby zostaje: gracze, zasady i dodatki są zachowane, więc można je zmienić i zacząć od nowa.",
+      "closeTitle": "Zamknąć lobby?",
+      "closeBody": "Gracze zostaną odesłani, a gry nie będzie można wznowić. Potem można utworzyć nową.",
       "iconGuide": "Przewodnik po ikonach"
     },
     "errors": {
@@ -661,10 +742,15 @@
       "missionCard": "Nie udało się zagrać karty misji.",
       "next": "Nie udało się przejść dalej.",
       "restart": "Nie udało się zagrać ponownie.",
-      "end": "Nie udało się zakończyć gry.",
+      "abort": "Nie udało się zakończyć gry.",
+      "close": "Nie udało się zamknąć lobby.",
       "examine": "Nie udało się zbadać gracza.",
       "confirmInquisition": "Nie udało się potwierdzić.",
       "assassinate": "Nie udało się wskazać gracza."
+    },
+    "haptics": {
+      "label": "Wibracje",
+      "hint": "Wibruj telefon, gdy okno kart Intryg czeka na Ciebie"
     },
     "viewSwitch": {
       "label": "Widok",
@@ -735,7 +821,8 @@
       "reject": "Odrzuć zatwierdzoną drużynę",
       "takeLead": "Przejmij przywództwo",
       "confirmed": "Potwierdzono",
-      "pass": "Nie zagrywam karty"
+      "pass": "Nie zagrywam karty",
+      "timeLeft": "Czas na decyzję: {{time}}"
     },
     "closeEye": {
       "seen": "{{name}} zagrał/a: {{card}}",
@@ -958,9 +1045,9 @@
       "dealing": "{{who}} (korona): {{task}}. Potem wybierze drużynę na {{mission}}.",
       "confirmedMine": "Twoje potwierdzenie jest zapisane.",
       "confirmPrompt": "Potwierdź, że nie zagrywasz karty (albo zagraj ją).",
-      "leaderWindow": "{{who}} (korona), ale zanim cokolwiek zrobi, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{mine}}",
+      "leaderWindow": "{{who}} (korona), ale zanim cokolwiek zrobi, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{mine}}",
       "mustPlayOpen": "{{name}} musi zagrać kartę misji jawnie („Pod obserwacją”).",
-      "confidenceWindow": "Drużyna ({{names}}) została zatwierdzona ({{tally}}), ale zanim wyruszy, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{open}}{{mine}}",
+      "confidenceWindow": "Drużyna ({{names}}) została zatwierdzona ({{tally}}), ale zanim wyruszy, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{open}}{{mine}}",
       "waitingConfirm": "Czekamy na potwierdzenie: {{names}}.",
       "resolving": "{{who}} (korona) rozdał/a karty Intryg. Gracze zagrywają karty natychmiastowe i potwierdzają, że zobaczyli kartę Tożsamości; potem drużynę wybierze lider.{{confirm}}",
       "cardsPlayed": "Zagrano {{played}}/{{total}} kart.",
@@ -971,7 +1058,7 @@
       "playingMission": "Drużyna ({{names}}) została zatwierdzona ({{tally}}) i wykonuje {{mission}}. {{progress}}{{rule}}{{mine}}{{open}}",
       "missionSucceeded": "Misja zakończyła się sukcesem",
       "missionFailed": "Misja zakończyła się porażką (kart Porażka: {{count}})",
-      "peekWindow": "{{outcome}}. Wynik: {{score}}. Zanim lider przejdzie dalej, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{mine}}",
+      "peekWindow": "{{outcome}}. Wynik: {{score}}. Zanim lider przejdzie dalej, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{mine}}",
       "nextClick": "Kliknij „Dalej”",
       "nextWait": "Lider lub host kliknie „Dalej”",
       "failCardsNote": "(kart Porażka: {{count}})",

@@ -377,7 +377,7 @@ internal abstract class LobbyGamesRepository<TGame, TPlayer> : ILobbyGamesReposi
             cancellationToken);
     }
 
-    public async Task<TResult> UpdateAsync<TResult>(
+    public virtual async Task<TResult> UpdateAsync<TResult>(
         Guid sessionId,
         string operation,
         TResult noGame,
