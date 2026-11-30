@@ -64,6 +64,8 @@ describe('Ringo', () => {
     mocks.open.mockReset();
   });
 
+  afterEach(() => document.documentElement.removeAttribute('data-chrome-hidden'));
+
   it('shows the cards still in play, and a flipped one that was continued past has left the table', async () => {
     mocks.getRingo.mockResolvedValue({ seed: 1, flips: [flip(0)], pendingCardId: null, ...table });
 
@@ -187,6 +189,54 @@ describe('Ringo', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(mocks.end).not.toHaveBeenCalled();
+  });
+
+  it('hides the navigation and the site bar for the host and admins, keeps what the table needs and remembers it', async () => {
+    mocks.getRingo.mockResolvedValue({
+      seed: 1,
+      flips: [flip(11), flip(12)],
+      pendingCardId: null,
+      isOpen: false,
+      players: [{ id: 'p1', name: 'Ann' }],
+      currentPlayerId: 'p1',
+      yourPlayerId: null,
+    });
+    const view = renderPage();
+    expect(await screen.findByRole('button', { name: 'End game' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the menu' }));
+
+    expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Back to the games' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Kings 1/4')).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-chrome-hidden');
+    expect(localStorage.getItem('partyking.chromeHidden')).toBe('true');
+
+    view.unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Show the menu' }));
+    expect(screen.getByRole('button', { name: 'End game' })).toBeInTheDocument();
+  });
+
+  it('gives a player no toggle and keeps their navigation, even when the browser has the chrome hidden', async () => {
+    localStorage.setItem('partyking.chromeHidden', 'true');
+    mocks.role = { isHost: false, isAdmin: false };
+    mocks.getRingo.mockResolvedValue({
+      seed: 1,
+      flips: [],
+      pendingCardId: null,
+      isOpen: true,
+      players: [{ id: 'p1', name: 'Ann' }],
+      currentPlayerId: 'p1',
+      yourPlayerId: 'p1',
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Back to the session' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /the menu$/ })).not.toBeInTheDocument();
+    expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
   });
 
   it('goes back to the games when there is no game', async () => {

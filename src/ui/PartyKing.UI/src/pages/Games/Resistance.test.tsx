@@ -1083,6 +1083,76 @@ describe('Resistance', () => {
     expect(await screen.findByText(/Waiting for players/)).toBeInTheDocument();
   });
 
+  describe('hiding the chrome of the TV layout', () => {
+    const five = ['A', 'B', 'C', 'D', 'E'];
+    const tvPath = '/s/session-1/games/resistance?tv=1';
+
+    afterEach(() => document.documentElement.removeAttribute('data-chrome-hidden'));
+
+    it('hides the navigation and the site bar, keeps the toggle and remembers the choice', async () => {
+      mocks.role = { isHost: true, isAdmin: false };
+      mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: null, yourRole: null }));
+      const view = renderPage(tvPath);
+
+      expect(await screen.findByRole('button', { name: 'End game' })).toBeInTheDocument();
+      expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Hide the menu' }));
+
+      expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Rules' })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Show the menu' })).toHaveAttribute('aria-pressed', 'true');
+      expect(document.documentElement).toHaveAttribute('data-chrome-hidden');
+      expect(localStorage.getItem('partyking.chromeHidden')).toBe('true');
+
+      view.unmount();
+      expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
+      renderPage(tvPath);
+      await screen.findByRole('button', { name: 'Show the menu' });
+      expect(screen.queryByRole('button', { name: 'End game' })).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show the menu' }));
+      expect(await screen.findByRole('button', { name: 'End game' })).toBeInTheDocument();
+      expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
+    });
+
+    it('is available in the lobby too', async () => {
+      mocks.role = { isHost: true, isAdmin: false };
+      mocks.getResistance.mockResolvedValue(lobby(five, true));
+      renderPage(tvPath);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Hide the menu' }));
+
+      expect(screen.queryByRole('button', { name: 'Start game' })).not.toBeInTheDocument();
+    });
+
+    it('still shows a failed action while the navigation is hidden', async () => {
+      mocks.role = { isHost: true, isAdmin: false };
+      mocks.getResistance.mockResolvedValue(lobby(five, true));
+      mocks.startResistance.mockRejectedValueOnce(new Error('boom'));
+      renderPage(tvPath);
+      await userEvent.click(await screen.findByRole('button', { name: 'Start game' }));
+      expect(await screen.findByText('Could not start the game.')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Hide the menu' }));
+
+      expect(screen.getByText('Could not start the game.')).toBeInTheDocument();
+    });
+
+    it('leaves the navigation of a player alone, even when the browser has the chrome hidden', async () => {
+      localStorage.setItem('partyking.chromeHidden', 'true');
+      mocks.role = { isHost: false, isAdmin: false };
+      mocks.getResistance.mockResolvedValue(started(five, { yourPlayerId: 'p1' }));
+      renderPage();
+
+      await screen.findByRole('button', { name: 'Rules' });
+
+      expect(screen.queryByRole('button', { name: /the menu$/ })).not.toBeInTheDocument();
+      expect(document.documentElement).not.toHaveAttribute('data-chrome-hidden');
+    });
+  });
+
   describe('starting', () => {
     const five = ['A', 'B', 'C', 'D', 'E'];
 
