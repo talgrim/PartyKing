@@ -32,6 +32,8 @@ public class ResistanceGameColumnsTests : IAsyncLifetime
     [InlineData("InquisitionExaminerPlayerId", "TEXT", false)]
     [InlineData("DefectorDeck", "TEXT", true)]
     [InlineData("AssassinationTargetPlayerId", "TEXT", false)]
+    [InlineData("GameMasterCapacity", "INTEGER", false)]
+    [InlineData("GameMasterSpies", "TEXT", true)]
     public async Task TheModuleStateColumns_KeepTheirNamesTypesAndNullability(string column, string type, bool required)
     {
         await using var connection = new SqliteConnection($"Data Source={_file}");

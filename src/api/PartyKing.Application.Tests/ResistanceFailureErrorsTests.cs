@@ -134,6 +134,30 @@ public class ResistanceFailureErrorsTests
             ErrorType.Conflict,
             "Resistance.RulesLocked",
             "The spy picking can only be changed before the game starts."),
+        [ResistanceFailure.GameMasterLocked] = new(
+            ErrorType.Conflict,
+            "Resistance.RulesLocked",
+            "The game master can only be changed before the game starts."),
+        [ResistanceFailure.GameMasterHasSeat] = new(
+            ErrorType.Conflict,
+            "Resistance.GameMasterHasSeat",
+            "Remove the seat of the host or admin who plays before they run the game."),
+        [ResistanceFailure.GameMasterOff] = new(
+            ErrorType.Conflict, "Resistance.GameMasterOff", "The game has no game master."),
+        [ResistanceFailure.NotGameMaster] = new(
+            ErrorType.Forbidden, "Resistance.NotGameMaster", "Only the game master chooses the spies."),
+        [ResistanceFailure.UnknownSpy] = new(
+            ErrorType.Validation,
+            "Resistance.UnknownSpy",
+            "A chosen spy is not a player of the game, or is chosen twice."),
+        [ResistanceFailure.InvalidSpyCount] = new(
+            ErrorType.Validation,
+            "Resistance.InvalidSpyCount",
+            "Choose at least one spy and leave at least one player who is not a spy."),
+        [ResistanceFailure.SpiesNotChosen] = new(
+            ErrorType.Conflict,
+            "Resistance.SpiesNotChosen",
+            "The game master has to choose the spies before the game starts."),
         [ResistanceFailure.GameOver] = new(ErrorType.Conflict, "Resistance.GameOver", "The game is over."),
         [ResistanceFailure.NoGame] = new(ErrorType.NotFound, "Resistance.NotFound", "The session has no Resistance game."),
         [ResistanceFailure.NotLeaderToDeal] = new(

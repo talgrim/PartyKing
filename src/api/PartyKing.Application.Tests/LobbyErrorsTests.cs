@@ -29,6 +29,8 @@ public class LobbyErrorsTests
             ErrorType.NotFound, "Resistance.PlayerNotFound", "The game has no such player."),
         [LobbyStatus.OrderMismatch] = new(
             ErrorType.Conflict, "Resistance.OrderMismatch", "The players changed, try again."),
+        [LobbyStatus.Refused] = new(
+            ErrorType.Conflict, "Resistance.Refused", "The game does not let you take a seat."),
     };
 
     private static readonly Dictionary<LobbyNameFailure, Expected> NameFailures = new()
