@@ -4,6 +4,7 @@ import { SWRConfig } from 'swr';
 import { AccountMenu } from './AccountMenu';
 import { ACCOUNT_HINT_KEY, IDENTITY_HINT_COOKIE } from '@/service/endpoints/account/useAccount';
 import envVariables from '@/envVariables';
+import { VIEWPORT_READOUT_KEY } from '@/components/Layout/useViewportReadout';
 
 const mocks = vi.hoisted(() => ({ me: vi.fn(), logout: vi.fn() }));
 
@@ -110,11 +111,50 @@ describe('AccountMenu', () => {
       expect(screen.getByRole('button', { name: 'ann' })).toBeInTheDocument();
     });
 
+    it('has no viewport toggle for a user who is not an admin', async () => {
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'ann' }));
+
+      expect(screen.queryByRole('menuitem', { name: /viewport size/ })).not.toBeInTheDocument();
+    });
+
     it('offers to log in once the login has expired', async () => {
       mocks.me.mockRejectedValue({ status: 401, message: 'Unauthorized' });
       renderMenu();
 
       expect(await screen.findByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    });
+  });
+
+  describe('for an admin', () => {
+    beforeEach(() => {
+      localStorage.setItem(ACCOUNT_HINT_KEY, 'true');
+      mocks.me.mockResolvedValue({ ...ann, username: 'boss', role: 'Admin' });
+    });
+
+    it('adds the viewport toggle after "Account settings"', async () => {
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'boss' }));
+
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Account settings',
+        'Show viewport size',
+        'Log out',
+      ]);
+    });
+
+    it('turns the readout on and then off again', async () => {
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'boss' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Show viewport size' }));
+      expect(localStorage.getItem(VIEWPORT_READOUT_KEY)).toBe('true');
+
+      await userEvent.click(screen.getByRole('button', { name: 'boss' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Hide viewport size' }));
+      expect(localStorage.getItem(VIEWPORT_READOUT_KEY)).toBe('false');
     });
   });
 });
