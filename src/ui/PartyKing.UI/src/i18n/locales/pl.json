@@ -620,6 +620,7 @@
       "hideLog": "Ukryj log",
       "restart": "Zagraj ponownie",
       "end": "Zakończ grę",
+      "close": "Zamknij lobby",
       "start": "Rozpocznij grę",
       "startNeeds": "Potrzeba co najmniej {{min}} graczy",
       "refreshRules": "Odśwież zasady",
@@ -662,8 +663,10 @@
       "playerCount": "{{current}}/{{max}} graczy",
       "rules": "Zasady",
       "rulesTitle": "Zasady gry Resistance",
-      "endTitle": "Zakończyć grę?",
-      "endBody": "Gracze zostaną odesłani, a gry nie będzie można wznowić. Potem można utworzyć nową.",
+      "abortTitle": "Zakończyć grę?",
+      "abortBody": "Obecna gra zostanie przerwana, ale lobby zostaje: gracze, zasady i dodatki są zachowane, więc można je zmienić i zacząć od nowa.",
+      "closeTitle": "Zamknąć lobby?",
+      "closeBody": "Gracze zostaną odesłani, a gry nie będzie można wznowić. Potem można utworzyć nową.",
       "iconGuide": "Przewodnik po ikonach"
     },
     "errors": {
@@ -682,7 +685,8 @@
       "missionCard": "Nie udało się zagrać karty misji.",
       "next": "Nie udało się przejść dalej.",
       "restart": "Nie udało się zagrać ponownie.",
-      "end": "Nie udało się zakończyć gry.",
+      "abort": "Nie udało się zakończyć gry.",
+      "close": "Nie udało się zamknąć lobby.",
       "examine": "Nie udało się zbadać gracza.",
       "confirmInquisition": "Nie udało się potwierdzić.",
       "assassinate": "Nie udało się wskazać gracza."

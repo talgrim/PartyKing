@@ -217,6 +217,20 @@ public class ResistanceController : ResistanceControllerBase
         return result.Match(Ok, Problem);
     }
 
+    /// <summary>
+    /// Host or admin: ends the game that is being played and sends it back to the open lobby with the same players,
+    /// rules and modules. 409 before the start.
+    /// </summary>
+    [HttpPost("abort")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Abort(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var result = await Rounds.AbortAsync(sessionId, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
     /// <summary>Host or admin: removes a player from the Resistance game, 404 for an unknown game or player.</summary>
     [HttpDelete("players/{playerId:guid}")]
     [RequireSessionAccess]

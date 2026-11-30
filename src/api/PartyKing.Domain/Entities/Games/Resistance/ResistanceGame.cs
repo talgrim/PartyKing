@@ -176,6 +176,25 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
             return ResistanceOutcome.Failed(ResistanceFailure.NotOver, this);
         }
 
+        return ReturnToLobby();
+    }
+
+    /// <summary>
+    /// Ends a game that is being played, in any phase, and sends it back to the open lobby with the same players, rules
+    /// and modules, so the host can change them and start again. Nothing is kept of the game that was dropped.
+    /// </summary>
+    public ResistanceOutcome Abort()
+    {
+        if (!IsStarted)
+        {
+            return ResistanceOutcome.Failed(ResistanceFailure.NotStarted, this);
+        }
+
+        return ReturnToLobby();
+    }
+
+    private ResistanceOutcome ReturnToLobby()
+    {
         ResistanceDealer.Reset(this);
         StartedAt = null;
         Raise(new ResistanceRestarted(SessionId));

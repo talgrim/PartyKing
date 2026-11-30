@@ -103,7 +103,7 @@ export const Resistance = (): ReactNode => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const [wasPlayer, setWasPlayer] = useState(false);
-  const [confirmingEnd, setConfirmingEnd] = useState(false);
+  const [confirming, setConfirming] = useState<'abort' | 'close' | undefined>();
   const [controlsOpen, setControlsOpen] = useState(false);
   const [message, setMessage] = useState<string>();
 
@@ -144,7 +144,24 @@ export const Resistance = (): ReactNode => {
   const showQueue = isPlayer && !tv && !embedded && view === 'queue';
   const showBoard = !embedded && !showQueue && (!showPlayerView || wide);
   // The TV tab shares the player's cookies, so it must not show the role or the "Ty" badge of whoever is logged in
-  const shownGame = game && tv ? { ...game, yourPlayerId: null, yourRole: null, yourCharacter: null, fellowDefectorId: null, fellowSpies: null, yourCommanderCandidates: null, yourVote: null, yourMissionCard: null, yourPlotCards: [], yourReveals: [], yourPeeks: [], yourInquisition: null } : game;
+  const shownGame =
+    game && tv
+      ? {
+          ...game,
+          yourPlayerId: null,
+          yourRole: null,
+          yourCharacter: null,
+          fellowDefectorId: null,
+          fellowSpies: null,
+          yourCommanderCandidates: null,
+          yourVote: null,
+          yourMissionCard: null,
+          yourPlotCards: [],
+          yourReveals: [],
+          yourPeeks: [],
+          yourInquisition: null,
+        }
+      : game;
 
   const players = game?.players ?? [];
   const started = game?.startedAt != null;
@@ -221,7 +238,9 @@ export const Resistance = (): ReactNode => {
   const takeResponsibility = async (cardId: number, targetPlayerId: string, takeOpinionMaker: boolean | null) => {
     setMessage(undefined);
     try {
-      await mutate(gamesApi.takeResistanceResponsibility(sessionId, cardId, targetPlayerId, takeOpinionMaker), { revalidate: false });
+      await mutate(gamesApi.takeResistanceResponsibility(sessionId, cardId, targetPlayerId, takeOpinionMaker), {
+        revalidate: false,
+      });
     } catch {
       setMessage(t('resistance.errors.take'));
     }
@@ -335,15 +354,25 @@ export const Resistance = (): ReactNode => {
     }
   };
 
-  const endGame = async () => {
+  const abortGame = async () => {
+    setConfirming(undefined);
+    setMessage(undefined);
+    try {
+      await mutate(gamesApi.abortResistance(sessionId), { revalidate: false });
+    } catch {
+      setMessage(t('resistance.errors.abort'));
+    }
+  };
+
+  const closeLobby = async () => {
     try {
       await gamesApi.endResistance(sessionId);
       await mutate(undefined, { revalidate: false });
       void mutateGlobal(resistanceLobbyKey(sessionId));
       navigate(sessionGamesPath(sessionId), { replace: true });
     } catch {
-      setConfirmingEnd(false);
-      setMessage(t('resistance.errors.end'));
+      setConfirming(undefined);
+      setMessage(t('resistance.errors.close'));
     }
   };
 
@@ -408,7 +437,8 @@ export const Resistance = (): ReactNode => {
       canOpen={canOpen}
       onManagePlayers={() => setManagingPlayers(true)}
       onManageSeats={() => setSeatsOpen(true)}
-      onEnd={() => setConfirmingEnd(true)}
+      onClose={() => setConfirming('close')}
+      onAbort={() => setConfirming('abort')}
       onStart={() => void startGame()}
       onOpen={() => void openGame()}
       onRefreshRules={() => void refreshRules()}
@@ -493,7 +523,12 @@ export const Resistance = (): ReactNode => {
       )}
 
       {!tvLayout && canManage && controlsOpen && (
-        <div id="resistance-manager-controls" role="group" aria-label={t('resistance.controls.label')} className="flex flex-wrap gap-2">
+        <div
+          id="resistance-manager-controls"
+          role="group"
+          aria-label={t('resistance.controls.label')}
+          className="flex flex-wrap gap-2"
+        >
           <a
             href={withDevPersona(`${sessionResistancePath(sessionId)}?tv=1`)}
             target="_blank"
@@ -579,7 +614,9 @@ export const Resistance = (): ReactNode => {
         />
       )}
 
-      {canManage && <ResistanceGameSettings sessionId={sessionId} open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
+      {canManage && (
+        <ResistanceGameSettings sessionId={sessionId} open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      )}
 
       {tvLayout && game && (
         <Dialog
@@ -602,17 +639,21 @@ export const Resistance = (): ReactNode => {
       )}
 
       <Dialog
-        open={confirmingEnd}
-        onClose={() => setConfirmingEnd(false)}
+        open={confirming != null}
+        onClose={() => setConfirming(undefined)}
         aria-labelledby="end-resistance-title"
         slotProps={{ paper: { className: 'bg-slate-800! text-slate-200!' } }}
       >
-        <DialogTitle id="end-resistance-title">{t('resistance.page.endTitle')}</DialogTitle>
-        <DialogContent>{t('resistance.page.endBody')}</DialogContent>
+        <DialogTitle id="end-resistance-title">
+          {confirming === 'abort' ? t('resistance.page.abortTitle') : t('resistance.page.closeTitle')}
+        </DialogTitle>
+        <DialogContent>
+          {confirming === 'abort' ? t('resistance.page.abortBody') : t('resistance.page.closeBody')}
+        </DialogContent>
         <DialogActions>
-          <Button onClick={() => setConfirmingEnd(false)}>{t('common.cancel')}</Button>
-          <Button color="error" onClick={() => void endGame()}>
-            {t('resistance.controls.end')}
+          <Button onClick={() => setConfirming(undefined)}>{t('common.cancel')}</Button>
+          <Button color="error" onClick={() => void (confirming === 'abort' ? abortGame() : closeLobby())}>
+            {confirming === 'abort' ? t('resistance.controls.end') : t('resistance.controls.close')}
           </Button>
         </DialogActions>
       </Dialog>
@@ -643,7 +684,9 @@ export const Resistance = (): ReactNode => {
           ))}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => navigate(sessionResistanceIconsPath(sessionId))}>{t('resistance.page.iconGuide')}</Button>
+          <Button onClick={() => navigate(sessionResistanceIconsPath(sessionId))}>
+            {t('resistance.page.iconGuide')}
+          </Button>
           <Button onClick={() => setRulesOpen(false)}>{t('common.close')}</Button>
         </DialogActions>
       </Dialog>

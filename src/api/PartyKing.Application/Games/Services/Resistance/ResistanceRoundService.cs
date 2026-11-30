@@ -24,6 +24,12 @@ public interface IResistanceRoundService
     Task<ErrorOr<ResistanceGameDto>> RestartAsync(Guid sessionId, GameCaller caller, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Host or admin: ends the game that is being played, in any phase, and sends it back to the open lobby with the
+    /// same players, rules and modules. NotFound without a game, Conflict before the start.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> AbortAsync(Guid sessionId, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
     /// The mission leader submits the team of the current mission: exactly <c>RequiredTeamSize</c> distinct players,
     /// which locks it. Forbidden for anyone but the leader (the host and admins get no override), NotFound without a
     /// game, Conflict before the start or once a team was submitted, Validation for a wrong size or unknown player.
@@ -98,6 +104,21 @@ internal class ResistanceRoundService : IResistanceRoundService
                 nameof(RestartAsync),
                 ResistanceOutcome.NoGame,
                 game => game.Restart(),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> AbortAsync(
+        Guid sessionId, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            () => _games.UpdateAsync(
+                sessionId,
+                nameof(AbortAsync),
+                ResistanceOutcome.NoGame,
+                game => game.Abort(),
                 cancellationToken),
             cancellationToken);
     }
