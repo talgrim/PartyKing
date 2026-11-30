@@ -11,6 +11,8 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import LeaderboardIcon from '@mui/icons-material/Leaderboard';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { PageNavigation } from '@/components/common/PageNavigation';
+import { HideChromeButton } from '@/components/Layout/HideChromeButton';
+import { useHideChrome } from '@/components/Layout/useHideChrome';
 import { ResistanceManagerControls } from '@/pages/Games/resistance/ResistanceManagerControls';
 import { ResistanceCompactBoard } from '@/pages/Games/resistance/ResistanceCompactBoard';
 import { ResistancePlotLog } from './resistance/ResistancePlotLog';
@@ -116,6 +118,8 @@ export const Resistance = (): ReactNode => {
   const tv = canManage && searchParams.get('tv') === '1';
   const isPlayer = game?.yourPlayerId != null;
   const tvLayout = tv || (canManage && !isPlayer);
+  // Only the TV layout has the toggle, so only it can hide the site bar and its own navigation
+  const [chromeHidden, setChromeHidden] = useHideChrome(tvLayout);
   // The phone buzzes whichever tab of the game is open; the TV tab has no cards, so it never does
   usePlotWindowAlert(tv ? undefined : game, haptics);
   // A player whose seat was taken over from another device is an observer from now on (their cookie no longer counts)
@@ -480,7 +484,11 @@ export const Resistance = (): ReactNode => {
           : `flex flex-col gap-3 w-full p-3 bg-slate-800 text-slate-400 ${embedded ? 'min-h-screen' : 'min-h-[calc(100dvh-var(--site-bar-h))]'}`
       }
     >
-      {tvLayout ? (
+      {tvLayout && <HideChromeButton hidden={chromeHidden} onToggle={setChromeHidden} />}
+      {tvLayout && chromeHidden ? (
+        // The navigation is gone, but a failed action must still be seen
+        message && <span className="absolute top-3 left-16 z-40 text-amber-500">{message}</span>
+      ) : tvLayout ? (
         <nav className="absolute inset-x-0 top-0 h-[10%] pl-[max(10%,5rem)] pr-[10%] flex items-center">
           <div className="flex items-center gap-2 w-full">
             <PageNavigation

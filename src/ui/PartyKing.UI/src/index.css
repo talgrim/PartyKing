@@ -8,6 +8,11 @@
   --site-bar-h: 3.7rem;
 }
 
+/* A game board hid the chrome (useHideChrome): the bar stays mounted, so it publishes a height of 0 */
+html[data-chrome-hidden] .site-bar {
+  display: none;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
