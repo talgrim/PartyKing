@@ -10,6 +10,7 @@ import {
   ResistanceMissionCardKind,
   ResistancePresenceDto,
   ResistanceReverserOptions,
+  ResistanceSpyPicking,
   RingoGameDto,
   RingoLobbyDto,
 } from './types';
@@ -223,6 +224,16 @@ export const gamesApi = {
     axios.put(
       `/sessions/${sessionId}/games/resistance/rules/plot-window-timeout`,
       { seconds },
+      {
+        withCredentials: true,
+      },
+    ) as unknown as Promise<ResistanceGameDto>,
+
+  /** Host or admin: sets how the spies are picked when the game starts; 409 once the game has started. */
+  setResistanceSpyPicking: (sessionId: string, spyPicking: ResistanceSpyPicking) =>
+    axios.put(
+      `/sessions/${sessionId}/games/resistance/rules/spy-picking`,
+      { spyPicking },
       {
         withCredentials: true,
       },

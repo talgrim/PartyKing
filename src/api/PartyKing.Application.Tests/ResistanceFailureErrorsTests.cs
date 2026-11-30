@@ -130,6 +130,10 @@ public class ResistanceFailureErrorsTests
             ErrorType.Validation,
             "Resistance.InvalidPlotWindowTimeout",
             "The plot card timeout must be off or between 10 and 600 seconds."),
+        [ResistanceFailure.SpyPickingLocked] = new(
+            ErrorType.Conflict,
+            "Resistance.RulesLocked",
+            "The spy picking can only be changed before the game starts."),
         [ResistanceFailure.GameOver] = new(ErrorType.Conflict, "Resistance.GameOver", "The game is over."),
         [ResistanceFailure.NoGame] = new(ErrorType.NotFound, "Resistance.NotFound", "The session has no Resistance game."),
         [ResistanceFailure.NotLeaderToDeal] = new(

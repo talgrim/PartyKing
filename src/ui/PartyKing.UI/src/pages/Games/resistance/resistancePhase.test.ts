@@ -69,6 +69,7 @@ const game = (count: number, extra: Partial<ResistanceGameDto> = {}): Resistance
     blindSpyEnabled: false,
     falseCommanderEnabled: false,
     plotWindowTimeoutSeconds: null,
+    spyPicking: 'Default',
   },
   ...extra,
 });

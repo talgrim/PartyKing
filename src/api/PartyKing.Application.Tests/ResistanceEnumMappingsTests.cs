@@ -28,6 +28,18 @@ public class ResistanceEnumMappingsTests
     }
 
     [Fact]
+    public void SpyPicking_MapsEveryMemberByName_BothWays()
+    {
+        foreach (var value in Enum.GetValues<ResistanceSpyPicking>())
+        {
+            Assert.Equal(value.ToString(), value.ToDto().ToString());
+            Assert.Equal(value, value.ToDto().ToDomain());
+        }
+
+        Assert.Equal(Enum.GetNames<ResistanceSpyPicking>().Length, Enum.GetNames<ResistanceSpyPickingDto>().Length);
+    }
+
+    [Fact]
     public void ContractEnums_HaveNoMemberMissingFromDomain()
     {
         Assert.Equal(Enum.GetNames<ResistanceRole>().Length, Enum.GetNames<ResistanceRoleDto>().Length);

@@ -231,7 +231,7 @@ internal sealed class ResistanceGameViewBuilder
             game.Rules.ReverserEnabled, game.Rules.ReverserSides.ToDto(), game.Rules.ReverserSpyKnowsSpies,
             game.Rules.DefectorEnabled, game.Rules.DefectorsKnowEachOther, game.Rules.AssassinEnabled,
             game.Rules.BodyGuardEnabled, game.Rules.DeepCoverEnabled, game.Rules.BlindSpyEnabled, game.Rules.FalseCommanderEnabled,
-            game.Rules.PlotWindowTimeoutSeconds);
+            game.Rules.PlotWindowTimeoutSeconds, game.Rules.SpyPicking.ToDto());
     }
 
     private List<ResistanceMissionResultDto> BuildMissionResults()

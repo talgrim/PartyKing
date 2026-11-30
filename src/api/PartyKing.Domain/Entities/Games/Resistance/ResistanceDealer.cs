@@ -1,4 +1,4 @@
-using PartyKing.Domain.Entities.Games.Base;
+using PartyKing.Domain.Entities.Games.Resistance.SpyPicking;
 
 namespace PartyKing.Domain.Entities.Games.Resistance;
 
@@ -35,7 +35,7 @@ public static class ResistanceDealer
     }
 
     /// <summary>
-    /// Gives every player a random side, lets the modules deal their characters, picks a random first leader, lets the
+    /// Gives every player a side (the first spies of the order the game's <see cref="ResistanceRules.SpyPicking"/> makes), lets the modules deal their characters, picks a random first leader, lets the
     /// modules deal what depends on the leader and starts the first mission. The modules go in the order of
     /// <see cref="ResistanceModules.Registered"/> (see <see cref="Modules.ICharacterDealBehavior"/> and
     /// <see cref="Modules.IDealBehavior"/>). A game is dealt once, new or after <see cref="Reset"/>, so no module clears
@@ -43,8 +43,8 @@ public static class ResistanceDealer
     /// </summary>
     public static void Deal(ResistanceGame game, Random random)
     {
-        var shuffled = game.Players.Shuffled(random);
-        var spies = game.Rules.SpyCount(shuffled.Count);
+        var spies = game.Rules.SpyCount(game.Players.Count);
+        var shuffled = SpyPickers.For(game.Rules.SpyPicking).Pick(game.Players, spies, random);
 
         for (var i = 0; i < shuffled.Count; i++)
         {

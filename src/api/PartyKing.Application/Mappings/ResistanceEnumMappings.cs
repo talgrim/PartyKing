@@ -22,5 +22,9 @@ internal static partial class ResistanceEnumMappings
 
     public static partial ResistanceReverserSides ToDomain(this ResistanceReverserSidesDto sides);
 
+    public static partial ResistanceSpyPickingDto ToDto(this ResistanceSpyPicking picking);
+
+    public static partial ResistanceSpyPicking ToDomain(this ResistanceSpyPickingDto picking);
+
     public static partial ResistanceMissionCardKind ToDomain(this ResistanceMissionCardKindDto card);
 }

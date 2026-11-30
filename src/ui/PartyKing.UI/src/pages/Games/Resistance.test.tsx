@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   setResistanceInquisitor: vi.fn(),
   setResistanceBlindSpies: vi.fn(),
   setResistancePlotWindowTimeout: vi.fn(),
+  setResistanceSpyPicking: vi.fn(),
   setResistanceReverser: vi.fn(),
   setResistanceDefector: vi.fn(),
   setResistanceAssassin: vi.fn(),
@@ -63,6 +64,7 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
     setResistanceInquisitor: mocks.setResistanceInquisitor,
     setResistanceBlindSpies: mocks.setResistanceBlindSpies,
     setResistancePlotWindowTimeout: mocks.setResistancePlotWindowTimeout,
+    setResistanceSpyPicking: mocks.setResistanceSpyPicking,
     setResistanceReverser: mocks.setResistanceReverser,
     setResistanceDefector: mocks.setResistanceDefector,
     setResistanceAssassin: mocks.setResistanceAssassin,
@@ -153,6 +155,7 @@ const lobby = (names: string[], isOpen = false) => ({
     blindSpyEnabled: false,
     falseCommanderEnabled: false,
     plotWindowTimeoutSeconds: null,
+    spyPicking: 'Default',
   },
 });
 
@@ -196,6 +199,7 @@ describe('Resistance', () => {
     mocks.setResistanceInquisitor.mockReset();
     mocks.setResistanceBlindSpies.mockReset();
     mocks.setResistancePlotWindowTimeout.mockReset();
+    mocks.setResistanceSpyPicking.mockReset();
     mocks.setResistanceReverser.mockReset();
     mocks.examineResistancePlayer.mockReset();
     mocks.confirmResistanceInquisition.mockReset();
@@ -440,6 +444,58 @@ describe('Resistance', () => {
       );
 
       expect(await screen.findByText('Could not change the Plot card window time.')).toBeInTheDocument();
+    });
+  });
+
+  describe('picking the spies', () => {
+    const openSettings = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Game settings' }));
+
+      return within(await screen.findByRole('dialog', { name: 'Game settings' }));
+    };
+
+    it('is the default one until the host chooses another', async () => {
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByRole('combobox', { name: 'How the spies are picked' })).toHaveValue('Default');
+    });
+
+    it('chooses the Karmic picking for this game', async () => {
+      mocks.setResistanceSpyPicking.mockResolvedValue(lobby([]));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.selectOptions(
+        await dialog.findByRole('combobox', { name: 'How the spies are picked' }),
+        'Karmic (a bit more likely after a long time as the Resistance)',
+      );
+
+      expect(mocks.setResistanceSpyPicking).toHaveBeenCalledWith('session-1', 'Karmic');
+    });
+
+    it('shows the picking the game has', async () => {
+      const game = lobby([]);
+      mocks.getResistance.mockResolvedValue({ ...game, rules: { ...game.rules, spyPicking: 'Karmic' } });
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByRole('combobox', { name: 'How the spies are picked' })).toHaveValue('Karmic');
+    });
+
+    it('shows a message when the picking cannot be changed', async () => {
+      mocks.setResistanceSpyPicking.mockRejectedValue(new Error('boom'));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.selectOptions(
+        await dialog.findByRole('combobox', { name: 'How the spies are picked' }),
+        'Karmic (a bit more likely after a long time as the Resistance)',
+      );
+
+      expect(await screen.findByText('Could not change how the spies are picked.')).toBeInTheDocument();
     });
   });
 

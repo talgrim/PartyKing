@@ -550,6 +550,14 @@
       "title": "Ustawienia gry",
       "locked": "Ustawienia są zablokowane po rozpoczęciu gry",
       "started": "Gra już się rozpoczęła, więc ustawień nie można zmienić.",
+      "spyPickingFailed": "Nie udało się zmienić sposobu losowania szpiegów.",
+      "spyPicking": {
+        "title": "Losowanie szpiegów",
+        "description": "Domyślnie w każdej grze każdy gracz ma takie same szanse na szpiega. Przy losowaniu Karmicznym gracz, który od dłuższego czasu nie był szpiegiem, ma nieco większą szansę nim zostać, co wyrównuje, kto gra szpiegów podczas dłuższej sesji. Nadal decyduje los: nikt nie ma pewności, że będzie szpiegiem. Liczą się tylko zakończone gry.",
+        "label": "Jak losowani są szpiedzy",
+        "default": "Domyślnie (równe szanse)",
+        "karmic": "Karmiczne (nieco większa szansa po długim czasie w Ruchu Oporu)"
+      },
       "plotCardsFailed": "Nie udało się zmienić ustawienia kart Intryg.",
       "plotTimeoutFailed": "Nie udało się zmienić czasu okna kart Intryg.",
       "plotTimeout": {

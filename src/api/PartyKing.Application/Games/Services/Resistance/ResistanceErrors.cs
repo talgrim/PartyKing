@@ -119,6 +119,8 @@ internal static class ResistanceErrors
             "Resistance.RulesLocked", "The plot card timeout can only be changed before the game starts."),
         ResistanceFailure.InvalidPlotWindowTimeout => Error.Validation(
             "Resistance.InvalidPlotWindowTimeout", "The plot card timeout must be off or between 10 and 600 seconds."),
+        ResistanceFailure.SpyPickingLocked => Error.Conflict(
+            "Resistance.RulesLocked", "The spy picking can only be changed before the game starts."),
         ResistanceFailure.BlindSpiesLocked => Error.Conflict(
             "Resistance.RulesLocked", "Blind Spies can only be switched before the game starts."),
         ResistanceFailure.ReverserLocked => Error.Conflict(
