@@ -630,6 +630,22 @@
       "seats": "Zwolnij miejsce",
       "seatsHint": "Pozwól wrócić graczowi, który stracił swoje urządzenie"
     },
+    "summary": {
+      "open": "Podsumowanie gier",
+      "title": "Podsumowanie gier",
+      "loading": "Ładowanie…",
+      "failed": "Nie udało się wczytać podsumowania.",
+      "empty": "W tym lobby nie skończyła się jeszcze żadna gra. Gra przerwana przed końcem się nie liczy.",
+      "totals": "Zakończone gry: {{count}}. Ruch Oporu wygrał {{resistance}}, szpiedzy wygrali {{spies}}.",
+      "player": "Gracz",
+      "games": "Gry",
+      "resistance": "Ruch Oporu",
+      "spy": "Szpieg",
+      "switched": "Zmiany stron",
+      "winResistance": "Wygrane % w Ruchu Oporu",
+      "winSpy": "Wygrane % jako szpieg",
+      "hint": "Ruch Oporu i Szpieg to strona, którą gracz dostał na początku. Procent wygranych liczymy według strony, po której skończył grę, a Dezerter może ją zmienić. Gracz, który odszedł, jest przyciemniony."
+    },
     "seats": {
       "title": "Zwolnij miejsce",
       "hint": "Zwolnij miejsce gracza, który jest offline (np. po zamknięciu karty prywatnej). Gość może wtedy przejąć je na stronie dołączania, a stare urządzenie traci je na dobre. Zwolnić można tylko gracza offline.",

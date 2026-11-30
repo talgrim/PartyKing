@@ -43,6 +43,7 @@ React 19, react-router, MUI + Tailwind v4, axios + SWR. Axios is configured in `
 ## API base URL and polling
 
 - The API base URL comes from `src/envVariables.ts`: `VITE_API_URL` if set, else `http://127.0.0.1:4200` in dev (must match the API launch profile) and `/api` in production builds. To test from phones on the LAN, change both `envVariables.ts` (or set `VITE_API_URL`) and `src/api/PartyKing.API/Properties/launchSettings.json` to the machine's LAN IP, but don't commit that change.
+- The Resistance summary dialog (`useResistanceSummary`, `resistanceSummaryKey`) fetches only while it is open and is revalidated with the game on `ResistanceChanged`; it has no interval.
 - SWR `refreshInterval`s: slide 60 s with the hub connected and 5 s without (`SlideChanged` is pushed), queue 5 s, now-playing 4 s, session 30 s, session lists 10 s. The host player reports state every 10 s (and on every change) with an 8 s timeout.
 
 ## BAC calculator (`components/Bac`)

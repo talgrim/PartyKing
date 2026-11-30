@@ -331,6 +331,37 @@ export type ResistanceLobbyDto = {
   joined: boolean;
 };
 
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceSummaryPlayerDto
+export type ResistanceSummaryPlayerDto = {
+  playerId: string;
+  /** The name of the player's latest game, or the one they sit under now. */
+  name: string;
+  /** Whether the player is in the lobby now; a player who was kicked and joined again is a new one. */
+  isSeated: boolean;
+  games: number;
+  /** The games the player was dealt the resistance / a spy in. */
+  asResistance: number;
+  asSpy: number;
+  /** The games the player ended on the resistance / the spies' side (a Defector may switch). */
+  endedAsResistance: number;
+  endedAsSpy: number;
+  /** The games won while ending on the resistance / the spies' side. */
+  winsAsResistance: number;
+  winsAsSpy: number;
+  /** The games the player ended on another side than the one they were dealt. */
+  switchedSides: number;
+};
+
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceSummaryDto
+export type ResistanceSummaryDto = {
+  /** The games played to the end; one that was aborted or restarted before it ended is not counted. */
+  gamesPlayed: number;
+  resistanceWins: number;
+  spyWins: number;
+  /** The players in the lobby now, in seating order, then the ones who left, by name. */
+  players: ResistanceSummaryPlayerDto[];
+};
+
 // Mirrors PartyKing.Contract.V1.Games.RingoFlipDto
 export type RingoFlipDto = {
   /** Card id (0-51). */

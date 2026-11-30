@@ -8,6 +8,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import LeaderboardIcon from '@mui/icons-material/Leaderboard';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { PageNavigation } from '@/components/common/PageNavigation';
 import { ResistanceManagerControls } from '@/pages/Games/resistance/ResistanceManagerControls';
@@ -52,6 +53,7 @@ import { useSessionMusicHub } from '@/service/realtime/useSessionMusicHub';
 import { usePersistedFlag } from '@/utils/usePersistedFlag';
 import { ResistanceGameSettings } from './ResistanceGameSettings';
 import { ResistanceSeatsDialog } from '@/pages/Games/resistance/ResistanceSeatsDialog';
+import { ResistanceSummaryDialog } from '@/pages/Games/resistance/ResistanceSummaryDialog';
 import { ResistanceSettings } from './ResistanceSettings';
 import { useTranslation } from 'react-i18next';
 
@@ -98,6 +100,7 @@ export const Resistance = (): ReactNode => {
   const [logHidden, setLogHidden] = usePersistedFlag('partyking.resistanceLogHidden', false);
   const [haptics, setHaptics] = usePersistedFlag('partyking.resistanceHaptics', true);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [managingPlayers, setManagingPlayers] = useState(false);
   const [seatsOpen, setSeatsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -399,6 +402,18 @@ export const Resistance = (): ReactNode => {
     </button>
   );
 
+  const summaryButton = game && (
+    <button
+      type="button"
+      onClick={() => setSummaryOpen(true)}
+      aria-label={t('resistance.summary.open')}
+      title={t('resistance.summary.open')}
+      className="p-1 text-slate-400 hover:text-slate-200 cursor-pointer"
+    >
+      <LeaderboardIcon />
+    </button>
+  );
+
   const settingsButton = game && canManage && (
     <button
       type="button"
@@ -426,6 +441,7 @@ export const Resistance = (): ReactNode => {
   const trailingButtons = (
     <div className="ml-auto flex items-center gap-1">
       {devPanelsLink}
+      {summaryButton}
       {rulesButton}
       {settingsButton}
     </div>
@@ -657,6 +673,8 @@ export const Resistance = (): ReactNode => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {game && <ResistanceSummaryDialog sessionId={sessionId} open={summaryOpen} onClose={() => setSummaryOpen(false)} />}
 
       <Dialog
         open={rulesOpen}
