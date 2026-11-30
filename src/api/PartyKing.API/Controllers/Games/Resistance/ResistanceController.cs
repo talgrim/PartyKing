@@ -124,6 +124,22 @@ public class ResistanceController : ResistanceControllerBase
     }
 
     /// <summary>
+    /// Host or admin: sets how the spies are picked when the game starts (Default or Karmic). 409 once the game has
+    /// started.
+    /// </summary>
+    [HttpPut("rules/spy-picking")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetSpyPicking(
+        Guid sessionId, [FromBody] ResistanceSpyPickingRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await Lobby.SetSpyPickingAsync(
+            sessionId, request.SpyPicking, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and optionally chooses which sides get a Reverser (Both,
     /// Resistance or Spy) and whether a spy Reverser and the other spies know each other (omitted keeps the choices). 409 once the game has started.
     /// </summary>

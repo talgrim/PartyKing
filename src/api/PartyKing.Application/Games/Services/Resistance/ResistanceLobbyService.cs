@@ -71,6 +71,13 @@ public interface IResistanceLobbyService
         Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Host or admin: sets how the spies are picked when the game starts. NotFound without a game, Conflict once the
+    /// game has started.
+    /// </summary>
+    Task<ErrorOr<ResistanceGameDto>> SetSpyPickingAsync(
+        Guid sessionId, ResistanceSpyPickingDto spyPicking, GameCaller caller, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and, when <paramref name="sides"/> is given, chooses
     /// which sides get a Reverser and <paramref name="spyKnowsSpies"/> whether a spy Reverser and the other spies know
     /// each other. NotFound without a game, Conflict once the game has started.
@@ -265,6 +272,21 @@ internal class ResistanceLobbyService : IResistanceLobbyService
                 nameof(SetPlotWindowTimeoutAsync),
                 ResistanceOutcome.NoGame,
                 game => game.SetPlotWindowTimeout(seconds),
+                cancellationToken),
+            cancellationToken);
+    }
+
+    public Task<ErrorOr<ResistanceGameDto>> SetSpyPickingAsync(
+        Guid sessionId, ResistanceSpyPickingDto spyPicking, GameCaller caller, CancellationToken cancellationToken)
+    {
+        return _gate.RunAsManagerAsync(
+            sessionId,
+            caller,
+            () => _games.UpdateAsync(
+                sessionId,
+                nameof(SetSpyPickingAsync),
+                ResistanceOutcome.NoGame,
+                game => game.SetSpyPicking(spyPicking.ToDomain()),
                 cancellationToken),
             cancellationToken);
     }
