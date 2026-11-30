@@ -187,4 +187,7 @@ public enum ResistanceFailure
 
     /// <summary>The timeout is neither 0 (off) nor between the minimum and the maximum number of seconds.</summary>
     InvalidPlotWindowTimeout,
+
+    /// <summary>How the spies are picked is set only before the game starts.</summary>
+    SpyPickingLocked,
 }

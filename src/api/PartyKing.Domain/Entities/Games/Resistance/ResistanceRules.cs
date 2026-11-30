@@ -35,6 +35,12 @@ public class ResistanceRules
         return seconds == 0 || seconds is >= MinPlotWindowTimeoutSeconds and <= MaxPlotWindowTimeoutSeconds;
     }
 
+    /// <summary>
+    /// How the spies are picked at the deal. <see cref="ResistanceSpyPicking.Default"/> gives everybody the same chance.
+    /// Only editable before the game starts.
+    /// </summary>
+    public ResistanceSpyPicking SpyPicking { get; set; }
+
     /// <summary>Whether the plot cards add-on is played. Off by default; only editable before the game is opened.</summary>
     public bool PlotCardsEnabled { get; set; }
 
