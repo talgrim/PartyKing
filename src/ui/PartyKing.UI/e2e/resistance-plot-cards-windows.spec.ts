@@ -127,7 +127,7 @@ test('In the Spotlight forces a team member to play their mission card openly', 
     await expect(page.getByRole('status').filter({ hasText: mustPlayOpen })).toBeVisible();
   }
 
-  await passWindow(setup);
+  // The Spotlight is confirmed when it is played and nobody else holds a card, so the window closes on its own
   await waitForPhase(setup, 'PlayingMission');
   await playMissionCards(setup, [forced], []);
   for (const page of setup.guests.values()) {
