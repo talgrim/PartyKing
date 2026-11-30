@@ -246,6 +246,20 @@ internal sealed class FakeResistancePresenceService : IResistancePresenceService
     }
 }
 
+internal sealed class FakeResistanceSummaryService : IResistanceSummaryService
+{
+    public ErrorOr<ResistanceSummaryDto> Result { get; set; } = new ResistanceSummaryDto(0, 0, 0, []);
+
+    public Guid? LastSessionId { get; private set; }
+
+    public Task<ErrorOr<ResistanceSummaryDto>> GetAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        LastSessionId = sessionId;
+
+        return Task.FromResult(Result);
+    }
+}
+
 /// <summary>Remembers what the seats controller asked of it.</summary>
 internal sealed class FakeResistanceSeatService : IResistanceSeatService
 {

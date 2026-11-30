@@ -30,6 +30,18 @@ internal sealed class FakeResistanceGamesRepository : IResistanceGamesRepository
     public Task<ResistanceGame?> GetAsync(Guid sessionId, CancellationToken cancellationToken) =>
         Task.FromResult(_games.GetValueOrDefault(sessionId));
 
+    public Task<ResistanceSummarySource?> GetSummarySourceAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var game = _games.GetValueOrDefault(sessionId);
+        ResistanceSummarySource? source = game is null
+            ? null
+            : new ResistanceSummarySource(
+                [.. game.FinishedGames],
+                [.. game.Players.Select(x => new ResistanceSeatedPlayer(x.PlayerId, x.Name, x.Order))]);
+
+        return Task.FromResult(source);
+    }
+
     public Task<ResistanceLobbyState?> GetLobbyAsync(
         Guid sessionId, Guid? playerId, Guid? playerStamp, CancellationToken cancellationToken)
     {
