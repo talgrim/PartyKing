@@ -151,6 +151,10 @@
     "refreshNote": "The code refreshes by itself. Close this window when everyone has joined.",
     "creating": "Creating the QR code…"
   },
+  "chrome": {
+    "hide": "Hide the menu",
+    "show": "Show the menu"
+  },
   "maximized": {
     "exit": "Exit full view",
     "hideQueue": "Hide queue",

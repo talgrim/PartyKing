@@ -153,6 +153,10 @@
     "refreshNote": "Kod odświeża się sam. Zamknij to okno, gdy wszyscy dołączą.",
     "creating": "Tworzenie kodu QR…"
   },
+  "chrome": {
+    "hide": "Ukryj menu",
+    "show": "Pokaż menu"
+  },
   "maximized": {
     "exit": "Wyjdź z pełnego widoku",
     "hideQueue": "Ukryj kolejkę",
