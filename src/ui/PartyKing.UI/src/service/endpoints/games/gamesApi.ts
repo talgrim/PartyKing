@@ -10,6 +10,7 @@ import {
   ResistanceMissionCardKind,
   ResistancePresenceDto,
   ResistanceReverserOptions,
+  ResistanceGameMasterDto,
   ResistanceSpyPicking,
   RingoGameDto,
   RingoLobbyDto,
@@ -238,6 +239,32 @@ export const gamesApi = {
         withCredentials: true,
       },
     ) as unknown as Promise<ResistanceGameDto>,
+
+  /** Host or admin: switches the game master mode on or off; on, the caller runs the game in their own capacity and takes no seat. 409 once the game has started or while their seat is held. */
+  setResistanceGameMaster: (sessionId: string, enabled: boolean) =>
+    axios.put(
+      `/sessions/${sessionId}/games/resistance/game-master`,
+      { enabled },
+      {
+        withCredentials: true,
+      },
+    ) as unknown as Promise<ResistanceGameDto>,
+
+  /** The game master: chooses the spies. 403 for anyone else, 409 once the game has started, 400 for none or all of the players. */
+  setResistanceSpies: (sessionId: string, playerIds: string[]) =>
+    axios.put(
+      `/sessions/${sessionId}/games/resistance/game-master/spies`,
+      { playerIds },
+      {
+        withCredentials: true,
+      },
+    ) as unknown as Promise<ResistanceGameDto>,
+
+  /** The game master: the spies they chose, which no view of the game carries. 403 for anyone else, 404 without a game master. */
+  getResistanceGameMaster: (sessionId: string) =>
+    axios.get(`/sessions/${sessionId}/games/resistance/game-master`, {
+      withCredentials: true,
+    }) as unknown as Promise<ResistanceGameMasterDto>,
 
   /** Host or admin: switches the Reverser module on or off and optionally chooses which sides get a Reverser and whether a spy Reverser knows the other spies (omitted keeps the choice); 409 once the game has started. */
   setResistanceReverser: (sessionId: string, enabled: boolean, options: ResistanceReverserOptions = {}) =>

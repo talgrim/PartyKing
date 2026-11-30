@@ -551,6 +551,27 @@
       "locked": "Ustawienia są zablokowane po rozpoczęciu gry",
       "started": "Gra już się rozpoczęła, więc ustawień nie można zmienić.",
       "spyPickingFailed": "Nie udało się zmienić sposobu losowania szpiegów.",
+      "gameMasterFailed": "Nie udało się zmienić mistrza gry.",
+      "spiesFailed": "Nie udało się zapisać wybranych szpiegów.",
+      "gameMaster": {
+        "title": "Mistrz gry",
+        "description": "Poprowadź grę zamiast w niej grać: nie zajmujesz miejsca i sam wybierasz szpiegów, w dowolnej liczbie od jednego do wszystkich graczy z wyjątkiem jednego. Tylko Ty widzisz ten wybór, a gra nie wystartuje, dopóki go nie dokonasz.",
+        "toggle": "Prowadzę tę grę i w niej nie gram",
+        "capacity": {
+          "Host": "Gospodarz",
+          "Admin": "Administrator"
+        },
+        "otherRuns": "{{who}} prowadzi tę grę.",
+        "takeOver": "Przejmij prowadzenie",
+        "spies": "Szpiedzy",
+        "chosen": "Wybrani: {{count}}",
+        "problem": {
+          "none": "Wybierz co najmniej jednego szpiega.",
+          "all": "Zostaw co najmniej jednego gracza, który nie jest szpiegiem."
+        },
+        "saveHint": "Wybór zapisze się, gdy będzie poprawny.",
+        "unfailable": "Przy tak małej liczbie szpiegów nigdy nie utrudnią oni misji {{missions}}: wymaga ona więcej kart Porażka, niż jest szpiegów."
+      },
       "spyPicking": {
         "title": "Losowanie szpiegów",
         "description": "Domyślnie w każdej grze każdy gracz ma takie same szanse na szpiega. Przy losowaniu Karmicznym gracz, który od dłuższego czasu nie był szpiegiem, ma nieco większą szansę nim zostać, co wyrównuje, kto gra szpiegów podczas dłuższej sesji. Nadal decyduje los: nikt nie ma pewności, że będzie szpiegiem. Liczą się tylko zakończone gry.",

@@ -539,6 +539,27 @@
       "locked": "Settings are locked once the game starts",
       "started": "The game has already started, so the settings can't be changed.",
       "spyPickingFailed": "Could not change how the spies are picked.",
+      "gameMasterFailed": "Could not change the game master.",
+      "spiesFailed": "Could not save the chosen spies.",
+      "gameMaster": {
+        "title": "Game master",
+        "description": "Run the game instead of playing it: you take no seat and choose the spies yourself, any number from one up to all but one of the players. Only you can see who you chose, and the game cannot start until you have chosen.",
+        "toggle": "I run this game and don't play",
+        "capacity": {
+          "Host": "The host",
+          "Admin": "An admin"
+        },
+        "otherRuns": "{{who}} runs this game.",
+        "takeOver": "Run it myself instead",
+        "spies": "Spies",
+        "chosen": "Chosen: {{count}}",
+        "problem": {
+          "none": "Choose at least one spy.",
+          "all": "Leave at least one player who is not a spy."
+        },
+        "saveHint": "The choice is saved once it is valid.",
+        "unfailable": "With so few spies they can never fail mission {{missions}}: it needs more Fail cards than there are spies."
+      },
       "spyPicking": {
         "title": "Picking the spies",
         "description": "By default every player has the same chance to be a spy in each game. With Karmic picking, a player who has not been a spy for a while gets a slightly better chance, which evens out who plays the spies over a longer session. It is still random: nobody is ever sure to be a spy. Only the finished games count.",

@@ -16,6 +16,7 @@ import { ResistanceCompactBoard } from '@/pages/Games/resistance/ResistanceCompa
 import { ResistancePlotLog } from './resistance/ResistancePlotLog';
 import { ApiError } from '@/service/ApiError';
 import { assassinCharactersProblem } from './resistance/assassinCharacters';
+import { isGameMasterViewer } from './resistance/resistanceGameMaster';
 import { ResistancePhaseBanner } from '@/pages/Games/resistance/ResistancePhaseBanner';
 import { ResistanceWindowTimer } from '@/pages/Games/resistance/ResistanceWindowTimer';
 import { ResistancePlayerView } from '@/pages/Games/resistance/ResistancePlayerView';
@@ -485,7 +486,7 @@ export const Resistance = (): ReactNode => {
             <PageNavigation
               links={[
                 back,
-                ...(game && canManage && game.isOpen && !started && game.yourPlayerId == null
+                ...(game && canManage && game.isOpen && !started && game.yourPlayerId == null && !isGameMasterViewer(game, { isHost, isAdmin })
                   ? [{ to: sessionResistanceJoinPath(sessionId), label: t('resistance.page.joinAsPlayer') }]
                   : []),
               ]}

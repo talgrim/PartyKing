@@ -15,6 +15,7 @@ import {
 } from '@/service/endpoints/site/types';
 import { useSiteSettings } from '@/service/endpoints/site/useSiteSettings';
 import { useTranslation } from 'react-i18next';
+import { ResistanceGameMasterSettings } from './ResistanceGameMasterSettings';
 import { assassinCharactersProblem } from './resistance/assassinCharacters';
 
 /** The optional characters of the Assassin module: the option name of the request and its flag in the rules. */
@@ -207,6 +208,18 @@ export const ResistanceGameSettings = ({ sessionId, open, onClose }: Props): Rea
       </DialogTitle>
       <DialogContent className="space-y-4">
         {started && <p className="text-sm text-amber-500">{t('resistance.settings.started')}</p>}
+        <SettingsSection
+          title={t('resistance.settings.gameMaster.title')}
+          description={t('resistance.settings.gameMaster.description')}
+        >
+          <ResistanceGameMasterSettings
+            sessionId={sessionId}
+            game={game}
+            open={open}
+            onMessage={setMessage}
+            onChanged={(changed) => mutate(changed, { revalidate: false })}
+          />
+        </SettingsSection>
         <SettingsSection
           title={t('resistance.settings.spyPicking.title')}
           description={t('resistance.settings.spyPicking.description')}
