@@ -40,7 +40,7 @@ internal sealed class AssassinModuleBehavior : IKnowledgeBehavior, ICharacterDea
             return null;
         }
 
-        if (rules.OptionalSpyCharacters > rules.SpyCount(game.Players.Count) - 1)
+        if (rules.OptionalSpyCharacters > game.SpyCount - 1)
         {
             return ResistanceFailure.TooManySpyCharacters;
         }
