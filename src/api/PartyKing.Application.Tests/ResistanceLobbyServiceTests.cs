@@ -85,6 +85,67 @@ public class ResistanceLobbyServiceTests : ResistanceServiceTestBase
         Assert.True(refreshed.Value.Rules.PlotCardsEnabled);
     }
 
+    [Fact]
+    public async Task PlotWindowTimeout_IsOffByDefaultInTheGame_AndIsSetOrClearedByAManager()
+    {
+        var created = await _lobbyService.CreateAsync(_id, Host, CancellationToken.None);
+        Assert.Null(created.Value.Rules.PlotWindowTimeoutSeconds);
+
+        var own = await _lobbyService.SetPlotWindowTimeoutAsync(_id, 25, Host, CancellationToken.None);
+        Assert.Equal(25, own.Value.Rules.PlotWindowTimeoutSeconds);
+
+        var off = await _lobbyService.SetPlotWindowTimeoutAsync(_id, 0, Admin, CancellationToken.None);
+        Assert.Equal(0, off.Value.Rules.PlotWindowTimeoutSeconds);
+
+        var inherited = await _lobbyService.SetPlotWindowTimeoutAsync(_id, null, Host, CancellationToken.None);
+        Assert.Null(inherited.Value.Rules.PlotWindowTimeoutSeconds);
+    }
+
+    [Fact]
+    public async Task PlotWindowTimeout_NeedsAGameAndAManager_AndAValueInRange()
+    {
+        var guest = new GameCaller("guest", false);
+        var ct = CancellationToken.None;
+
+        Assert.Equal(ErrorOr.ErrorType.Forbidden, (await _lobbyService.SetPlotWindowTimeoutAsync(_id, 30, guest, ct)).FirstError.Type);
+        Assert.Equal(ErrorOr.ErrorType.NotFound, (await _lobbyService.SetPlotWindowTimeoutAsync(_id, 30, Host, ct)).FirstError.Type);
+
+        await _lobbyService.CreateAsync(_id, Host, ct);
+
+        foreach (var seconds in new[] { 1, 9, 601, -1 })
+        {
+            var refused = await _lobbyService.SetPlotWindowTimeoutAsync(_id, seconds, Host, ct);
+            Assert.Equal(ErrorOr.ErrorType.Validation, refused.FirstError.Type);
+        }
+
+        Assert.Null((await _lobbyService.GetAsync(_id, Host, ct)).Value.Rules.PlotWindowTimeoutSeconds);
+    }
+
+    [Fact]
+    public async Task PlotWindowTimeout_IsLockedOnceTheGameStarts()
+    {
+        await OpenGameAsync();
+        await JoinPlayersAsync(5);
+        await _lobbyService.SetPlotWindowTimeoutAsync(_id, 40, Host, CancellationToken.None);
+        await _roundService.StartAsync(_id, Host, CancellationToken.None);
+
+        var changed = await _lobbyService.SetPlotWindowTimeoutAsync(_id, 90, Host, CancellationToken.None);
+
+        Assert.Equal(ErrorOr.ErrorType.Conflict, changed.FirstError.Type);
+        Assert.Equal(40, (await _lobbyService.GetAsync(_id, Host, CancellationToken.None)).Value.Rules.PlotWindowTimeoutSeconds);
+    }
+
+    [Fact]
+    public async Task RefreshingRules_KeepsThePlotWindowTimeout()
+    {
+        await _lobbyService.CreateAsync(_id, Host, CancellationToken.None);
+        await _lobbyService.SetPlotWindowTimeoutAsync(_id, 25, Host, CancellationToken.None);
+
+        var refreshed = await _lobbyService.RefreshRulesAsync(_id, Host, CancellationToken.None);
+
+        Assert.Equal(25, refreshed.Value.Rules.PlotWindowTimeoutSeconds);
+    }
+
     [Theory]
     [InlineData(5, 1)]
     [InlineData(6, 1)]

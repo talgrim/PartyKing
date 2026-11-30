@@ -59,6 +59,18 @@ internal sealed class FakeResistanceLobbyService : IResistanceLobbyService
         Guid sessionId, bool enabled, GameCaller caller, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
+    public (Guid SessionId, int? Seconds, GameCaller Caller)? LastPlotWindowTimeout { get; private set; }
+
+    public ErrorOr<ResistanceGameDto> PlotWindowTimeoutResult { get; set; } = Error.Unexpected();
+
+    public Task<ErrorOr<ResistanceGameDto>> SetPlotWindowTimeoutAsync(
+        Guid sessionId, int? seconds, GameCaller caller, CancellationToken cancellationToken)
+    {
+        LastPlotWindowTimeout = (sessionId, seconds, caller);
+
+        return Task.FromResult(PlotWindowTimeoutResult);
+    }
+
     public Task<ErrorOr<ResistanceGameDto>> SetReverserAsync(
         Guid sessionId,
         bool enabled,
@@ -247,7 +259,7 @@ internal sealed class FakeResistanceSeatService : IResistanceSeatService
     {
         LastRelease = (playerId, released, caller);
 
-        return Task.FromResult(ErrorOrFactory.From(new ResistanceGameDto { Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false) }));
+        return Task.FromResult(ErrorOrFactory.From(new ResistanceGameDto { Rules = new ResistanceRulesDto([], false, 1, false, false, false, ResistanceReverserSidesDto.Both, true, false, false, false, false, false, false, false, null) }));
     }
 
     public Task<ErrorOr<GameSeat>> ClaimAsync(Guid sessionId, Guid playerId, CancellationToken cancellationToken)

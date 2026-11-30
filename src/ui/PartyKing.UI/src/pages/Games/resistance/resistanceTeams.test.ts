@@ -22,6 +22,7 @@ const rules: ResistanceRulesDto = {
   deepCoverEnabled: false,
   blindSpyEnabled: false,
   falseCommanderEnabled: false,
+  plotWindowTimeoutSeconds: null,
 };
 
 describe('missionBoardFor', () => {

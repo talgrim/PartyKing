@@ -357,21 +357,22 @@ public class ResistanceGamePlotCardTests
     }
 
     [Fact]
-    public void PassLeaderWindow_TheLastConfirmationEndsTheWindow()
+    public void PassLeaderWindow_TheLastConfirmationOfAHolderEndsTheWindow()
     {
         _game.Phase = ResistancePhase.LeaderWindow;
+        AddCard(ResistancePlotCardType.NoConfidence, ResistancePlotCardLocation.Hand, _game.Players[1]);
+        AddCard(ResistancePlotCardType.KeepingCloseEye, ResistancePlotCardLocation.Hand, _game.Players[3]);
 
         Assert.Equal(ResistanceFailure.NotPlayerToConfirm, _game.PassLeaderWindow(Guid.NewGuid()).Failure);
         Assert.Equal(ResistanceFailure.NotPlayerToConfirm, _game.PassLeaderWindow(null).Failure);
 
-        foreach (var player in _game.Players.Take(4))
-        {
-            Assert.Null(_game.PassLeaderWindow(player.PlayerId).Failure);
-            Assert.Null(_game.PassLeaderWindow(player.PlayerId).Failure);
-            Assert.Equal(ResistancePhase.LeaderWindow, _game.Phase);
-        }
+        // Nobody else holds a card, so only the two holders are waited for, and repeating a confirmation changes nothing
+        Assert.Null(_game.PassLeaderWindow(_game.Players[1].PlayerId).Failure);
+        Assert.Null(_game.PassLeaderWindow(_game.Players[1].PlayerId).Failure);
+        Assert.Null(_game.PassLeaderWindow(Leader.PlayerId).Failure);
+        Assert.Equal(ResistancePhase.LeaderWindow, _game.Phase);
 
-        Assert.Null(_game.PassLeaderWindow(_game.Players[4].PlayerId).Failure);
+        Assert.Null(_game.PassLeaderWindow(_game.Players[3].PlayerId).Failure);
         Assert.Equal(ResistancePhase.SelectingTeam, _game.Phase);
         Assert.All(_game.Players, x => Assert.False(x.PassedLeaderWindow));
         Assert.Equal(ResistanceFailure.CardNotPlayableNow, _game.PassLeaderWindow(Leader.PlayerId).Failure);

@@ -45,7 +45,7 @@ public class ResistanceGamesRepositoryTests : IAsyncLifetime
 
         _repository = new ResistanceGamesRepository(
             _provider.GetRequiredService<IDbContextFactory<ReaderDbContext>>(),
-            writer, _metrics, new NullDomainEventDispatcher());
+            writer, _metrics, new NullDomainEventDispatcher(), new FakeSiteSettingsService(), new FakeClock());
     }
 
     public async Task DisposeAsync()

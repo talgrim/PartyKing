@@ -69,9 +69,43 @@ public class ResistanceGameViewBuilderTests
         return card;
     }
 
+    private static readonly DateTimeOffset ViewTime = new(2026, 11, 30, 20, 0, 0, TimeSpan.Zero);
+
     /// <summary>The view of the player in <paramref name="seat"/>, or of an observer when it is null.</summary>
     private static ResistanceGameDto View(ResistanceGame game, int? seat) =>
-        ResistanceGameViewBuilder.Build(game, seat is null ? null : Seat(game, seat.Value));
+        ResistanceGameViewBuilder.Build(game, seat is null ? null : Seat(game, seat.Value), ViewTime);
+
+    // ---- the plot card window clock ----
+
+    [Theory]
+    [InlineData(45.0, 45)]
+    [InlineData(44.2, 45)]
+    [InlineData(0.4, 1)]
+    [InlineData(-3.0, 0)]
+    public void PlotWindowSecondsLeft_IsTheTimeToTheDeadlineRoundedUp_AndNeverNegative(double secondsAhead, int expected)
+    {
+        var game = NewGame(ResistancePhase.LeaderWindow);
+        game.PlotWindowDeadline = ViewTime.AddSeconds(secondsAhead);
+
+        Assert.Equal(expected, View(game, 1).PlotWindowSecondsLeft);
+    }
+
+    [Fact]
+    public void PlotWindowSecondsLeft_IsTheSameForEveryViewer_AndAbsentWithoutADeadlineOrAWindow()
+    {
+        var game = NewGame(ResistancePhase.ConfidenceWindow);
+        game.PlotWindowDeadline = ViewTime.AddSeconds(30);
+
+        Assert.Equal(30, View(game, null).PlotWindowSecondsLeft);
+        Assert.Equal(30, View(game, 3).PlotWindowSecondsLeft);
+
+        game.PlotWindowDeadline = null;
+        Assert.Null(View(game, 3).PlotWindowSecondsLeft);
+
+        game.PlotWindowDeadline = ViewTime.AddSeconds(30);
+        game.Phase = ResistancePhase.SelectingTeam;
+        Assert.Null(View(game, 3).PlotWindowSecondsLeft);
+    }
 
     // ---- roles ----
 

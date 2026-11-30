@@ -7,11 +7,22 @@ import envVariables from '@/envVariables';
 import { setLanguage } from '@/i18n';
 import { ACCOUNT_HINT_KEY } from '@/service/endpoints/account/useAccount';
 
-const mocks = vi.hoisted(() => ({ me: vi.fn(), listSessions: vi.fn(), cancelSessionDeletion: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  me: vi.fn(),
+  listSessions: vi.fn(),
+  cancelSessionDeletion: vi.fn(),
+  getSettings: vi.fn(),
+  changeSettings: vi.fn(),
+}));
 
 vi.mock('@/service/endpoints/account/accountApi', () => ({ accountApi: { me: mocks.me } }));
 vi.mock('@/service/endpoints/admin/adminApi', () => ({
-  adminApi: { listSessions: mocks.listSessions, cancelSessionDeletion: mocks.cancelSessionDeletion },
+  adminApi: {
+    listSessions: mocks.listSessions,
+    cancelSessionDeletion: mocks.cancelSessionDeletion,
+    getSettings: mocks.getSettings,
+    changeSettings: mocks.changeSettings,
+  },
 }));
 
 const admin = { id: 'a1', username: 'boss', role: 'Admin', createdAt: '2026-11-09T12:00:00Z' };
@@ -31,6 +42,8 @@ describe('Admin', () => {
     localStorage.clear();
     localStorage.setItem(ACCOUNT_HINT_KEY, 'true');
     mocks.me.mockReset();
+    mocks.getSettings.mockResolvedValue({ plotWindowTimeoutSeconds: 60 });
+    mocks.changeSettings.mockReset();
     mocks.listSessions.mockResolvedValue([
       { id: 'session-1', code: 'ABC123', name: 'Party', hostName: null, hasHost: false },
       { id: 'session-2', code: 'XYZ789', name: 'Wedding', hostName: 'H', hasHost: true },
@@ -164,6 +177,63 @@ describe('Admin', () => {
 
       expect(mocks.cancelSessionDeletion).not.toHaveBeenCalled();
       confirm.mockRestore();
+    });
+  });
+
+  describe('site settings', () => {
+    it('shows the plot card timeout the site has', async () => {
+      mocks.me.mockResolvedValue(admin);
+
+      renderPage();
+
+      expect(await screen.findByLabelText('Limit the time of the Plot card window')).toBeChecked();
+      expect(screen.getByLabelText('Plot card window time in seconds')).toHaveValue(60);
+    });
+
+    it('saves a new timeout', async () => {
+      mocks.me.mockResolvedValue(admin);
+      mocks.changeSettings.mockResolvedValue({ plotWindowTimeoutSeconds: 90 });
+
+      renderPage();
+      const seconds = await screen.findByLabelText('Plot card window time in seconds');
+      await userEvent.clear(seconds);
+      await userEvent.type(seconds, '90');
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(mocks.changeSettings).toHaveBeenCalledWith({ plotWindowTimeoutSeconds: 90 });
+      expect(await screen.findByText('Settings saved.')).toBeVisible();
+    });
+
+    it('switches the timeout off as 0 and disables the number', async () => {
+      mocks.me.mockResolvedValue(admin);
+      mocks.changeSettings.mockResolvedValue({ plotWindowTimeoutSeconds: 0 });
+
+      renderPage();
+      await userEvent.click(await screen.findByLabelText('Limit the time of the Plot card window'));
+      expect(screen.getByLabelText('Plot card window time in seconds')).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(mocks.changeSettings).toHaveBeenCalledWith({ plotWindowTimeoutSeconds: 0 });
+    });
+
+    it('does not save a time out of range', async () => {
+      mocks.me.mockResolvedValue(admin);
+
+      renderPage();
+      const seconds = await screen.findByLabelText('Plot card window time in seconds');
+      await userEvent.clear(seconds);
+      await userEvent.type(seconds, '5');
+
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    it('is not shown to a user who is not an admin', async () => {
+      mocks.me.mockResolvedValue(user);
+
+      renderPage();
+
+      await screen.findByText(/not an admin account/);
+      expect(screen.queryByLabelText('Plot card window time in seconds')).not.toBeInTheDocument();
     });
   });
 });
