@@ -13,6 +13,8 @@ public static class ResistanceDealer
         game.RejectedTeams = 0;
         game.Winner = null;
         game.Phase = ResistancePhase.SelectingTeam;
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
         foreach (var player in game.Players)
         {
             player.IsOnTeam = false;

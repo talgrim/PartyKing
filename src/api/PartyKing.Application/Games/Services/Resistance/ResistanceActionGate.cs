@@ -74,6 +74,6 @@ internal sealed class ResistanceActionGate
             return failed;
         }
 
-        return ResistanceGameViewBuilder.Build(game!, ResistanceGameLobby.PlayerOf(game!, caller));
+        return ResistanceGameViewBuilder.Build(game!, ResistanceGameLobby.PlayerOf(game!, caller), _lobby.Now);
     }
 }

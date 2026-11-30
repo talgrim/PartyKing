@@ -167,6 +167,12 @@ export const gamesApi = {
       withCredentials: true,
     }) as unknown as Promise<ResistanceGameDto>,
 
+  /** Host or admin: sets how long the plot card windows wait for the players who hold a card (null takes the site-wide value, 0 never times out); 409 once the game has started, 400 out of range. */
+  setResistancePlotWindowTimeout: (sessionId: string, seconds: number | null) =>
+    axios.put(`/sessions/${sessionId}/games/resistance/rules/plot-window-timeout`, { seconds }, {
+      withCredentials: true,
+    }) as unknown as Promise<ResistanceGameDto>,
+
   /** Host or admin: switches the Reverser module on or off and optionally chooses which sides get a Reverser and whether a spy Reverser knows the other spies (omitted keeps the choice); 409 once the game has started. */
   setResistanceReverser: (sessionId: string, enabled: boolean, options: ResistanceReverserOptions = {}) =>
     axios.put(`/sessions/${sessionId}/games/resistance/rules/reverser`, { enabled, ...options }, {

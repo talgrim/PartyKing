@@ -47,6 +47,18 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
     /// </summary>
     public bool LeaderWindowBeforeDraw { get; internal set; }
 
+    /// <summary>
+    /// When the current confirmation window was armed (see <see cref="ArmPlotWindow"/>); null outside a window and
+    /// until it is armed.
+    /// </summary>
+    public DateTimeOffset? PlotWindowOpenedAt { get; internal set; }
+
+    /// <summary>
+    /// When the current confirmation window ends by itself (see <see cref="ExpirePlotWindow"/>); null outside a window
+    /// and while the timeout is off.
+    /// </summary>
+    public DateTimeOffset? PlotWindowDeadline { get; internal set; }
+
     /// <summary>Teams rejected in a row during the current mission; five of them make the spies win.</summary>
     public int RejectedTeams { get; internal set; }
 

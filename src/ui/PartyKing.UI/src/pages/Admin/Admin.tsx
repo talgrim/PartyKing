@@ -1,7 +1,7 @@
 import { FormEvent, ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { errorMessage, inputClass, primaryButton, secondaryButton } from '@/components/Account/accountForm';
 import { sessionGamesPath, sessionPath } from '@/router/constants';
 import { HTTP_STATUS_CODE } from '@/service/constants';
@@ -9,10 +9,16 @@ import { accountApi } from '@/service/endpoints/account/accountApi';
 import { useAccount } from '@/service/endpoints/account/useAccount';
 import { adminApi } from '@/service/endpoints/admin/adminApi';
 import { SessionDto } from '@/service/endpoints/sessions/types';
+import {
+  MAX_PLOT_WINDOW_TIMEOUT_SECONDS,
+  MIN_PLOT_WINDOW_TIMEOUT_SECONDS,
+} from '@/service/endpoints/site/types';
+import { siteSettingsKey } from '@/service/endpoints/site/useSiteSettings';
 import { identityLinks } from '@/service/identityLinks';
 import { formatDateTime } from '@/utils/formatDateTime';
 
 const MIN_PASSWORD_LENGTH = 4;
+const DEFAULT_TIMEOUT_SECONDS = 60;
 
 export const Admin = (): ReactNode => {
   const { t } = useTranslation();
@@ -35,6 +41,7 @@ export const Admin = (): ReactNode => {
           </div>
         )}
         {account && !isAdmin && <NotAnAdmin username={account.username} onLoggedOut={signedOut} />}
+        {isAdmin && <SiteSettings onLoggedOut={signedOut} />}
         {isAdmin && <Sessions onLoggedOut={signedOut} />}
       </div>
     </div>
@@ -57,6 +64,83 @@ const NotAnAdmin = ({ username, onLoggedOut }: { username: string; onLoggedOut: 
         {t('admin.logOut')}
       </button>
     </div>
+  );
+};
+
+/**
+ * The settings of the whole site. For now the plot card timeout of the Resistance game: how long a window waits for the
+ * players who hold a card before it counts them as not playing one. A game may set its own, or none.
+ */
+const SiteSettings = ({ onLoggedOut }: { onLoggedOut: () => void }): ReactNode => {
+  const { t } = useTranslation();
+  const { mutate: mutateGlobal } = useSWRConfig();
+  const { data: settings, mutate } = useSWR('admin-settings', adminApi.getSettings, { revalidateOnFocus: false });
+  const [limited, setLimited] = useState<boolean>();
+  const [seconds, setSeconds] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const saved = settings?.plotWindowTimeoutSeconds;
+  const isLimited = limited ?? (saved !== undefined && saved > 0);
+  const shownSeconds = seconds ?? String(saved ? saved : DEFAULT_TIMEOUT_SECONDS);
+  const value = isLimited ? Number(shownSeconds) : 0;
+  const valid =
+    value === 0 ||
+    (Number.isInteger(value) && value >= MIN_PLOT_WINDOW_TIMEOUT_SECONDS && value <= MAX_PLOT_WINDOW_TIMEOUT_SECONDS);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const changed = await adminApi.changeSettings({ plotWindowTimeoutSeconds: value });
+      await mutate(changed, { revalidate: false });
+      // The games that inherit the value show it in their settings
+      void mutateGlobal(siteSettingsKey);
+      setLimited(undefined);
+      setSeconds(undefined);
+      setMessage(t('admin.settingsSaved'));
+    } catch (error) {
+      if ((error as { status?: number })?.status === HTTP_STATUS_CODE.UNAUTHORIZED) {
+        onLoggedOut();
+        return;
+      }
+      setMessage(errorMessage(error, t('common.somethingWentWrong')));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form aria-label={t('admin.siteSettings.title')} className="mt-4 mx-2 p-3 bg-slate-900 rounded-md space-y-2" onSubmit={save}>
+      <h2 className="text-lg text-slate-200">{t('admin.siteSettings.title')}</h2>
+      <p className="text-sm text-slate-500">{t('admin.siteSettings.plotTimeoutDescription')}</p>
+      <label className="flex items-center gap-2 text-slate-200">
+        <input
+          type="checkbox"
+          checked={isLimited}
+          disabled={settings === undefined || busy}
+          onChange={(e) => setLimited(e.target.checked)}
+        />
+        {t('admin.siteSettings.plotTimeoutEnabled')}
+      </label>
+      <label className="flex items-center gap-2 text-slate-200">
+        <input
+          className={`${inputClass} w-28`}
+          type="number"
+          min={MIN_PLOT_WINDOW_TIMEOUT_SECONDS}
+          max={MAX_PLOT_WINDOW_TIMEOUT_SECONDS}
+          value={shownSeconds}
+          disabled={settings === undefined || busy || !isLimited}
+          onChange={(e) => setSeconds(e.target.value)}
+          aria-label={t('admin.siteSettings.plotTimeoutSeconds')}
+        />
+        {t('admin.siteSettings.unit', { min: MIN_PLOT_WINDOW_TIMEOUT_SECONDS, max: MAX_PLOT_WINDOW_TIMEOUT_SECONDS })}
+      </label>
+      <button type="submit" disabled={busy || settings === undefined || !valid} className={primaryButton}>
+        {t('admin.siteSettings.save')}
+      </button>
+      {message && <p className="text-sm text-amber-500">{message}</p>}
+    </form>
   );
 };
 

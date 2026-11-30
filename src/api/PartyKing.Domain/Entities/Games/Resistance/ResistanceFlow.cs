@@ -97,9 +97,31 @@ public static class ResistanceFlow
     {
         game.Phase = phase;
         game.LeaderWindowBeforeDraw = beforeDraw;
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
+
+        // Only the holders of a card are asked; nobody else has anything to play, so they are done at once
         foreach (var player in game.Players)
         {
-            player.PassedLeaderWindow = false;
+            player.PassedLeaderWindow = !ResistancePlotCardQueries.HoldsHandCard(game, player.PlayerId);
+        }
+    }
+
+    /// <summary>
+    /// Ends the window when every holder of a card in a hand has confirmed (or has no card left, because they played
+    /// it or it was taken). Called after each confirmation and after each card played in a window. Does nothing outside
+    /// a window.
+    /// </summary>
+    public static void EndWindowIfDone(ResistanceGame game)
+    {
+        if (!ResistancePhases.IsConfirmationWindow(game.Phase))
+        {
+            return;
+        }
+
+        if (game.Players.All(x => x.PassedLeaderWindow || !ResistancePlotCardQueries.HoldsHandCard(game, x.PlayerId)))
+        {
+            AfterWindow(game);
         }
     }
 
@@ -109,6 +131,8 @@ public static class ResistanceFlow
     /// </summary>
     public static void AfterWindow(ResistanceGame game)
     {
+        game.PlotWindowOpenedAt = null;
+        game.PlotWindowDeadline = null;
         foreach (var player in game.Players)
         {
             player.PassedLeaderWindow = false;

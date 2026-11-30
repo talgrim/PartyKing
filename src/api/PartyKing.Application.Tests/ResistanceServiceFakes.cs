@@ -45,6 +45,16 @@ internal sealed class FakeResistanceGamesRepository : IResistanceGamesRepository
         return Task.FromResult(lobby);
     }
 
+    public Task<IReadOnlyList<Guid>> ListExpiredPlotWindowsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> expired = _games.Values
+            .Where(x => x.PlotWindowDeadline is { } deadline && deadline <= now)
+            .Select(x => x.SessionId)
+            .ToList();
+
+        return Task.FromResult(expired);
+    }
+
     public async Task<bool> TryCreateAsync(ResistanceGame game, CancellationToken cancellationToken)
     {
         if (!_games.TryAdd(game.SessionId, game))

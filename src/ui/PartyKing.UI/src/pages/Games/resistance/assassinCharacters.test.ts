@@ -14,6 +14,7 @@ const lobby = (players: number, rules: Record<string, boolean> = {}): Resistance
       deepCoverEnabled: false,
       blindSpyEnabled: false,
       falseCommanderEnabled: false,
+      plotWindowTimeoutSeconds: null,
       ...rules,
     },
   }) as unknown as ResistanceGameDto;

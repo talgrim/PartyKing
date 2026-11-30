@@ -42,6 +42,9 @@ internal class GameLobby<TGame, TPlayer>
 
     public Error NoGame => _errors.NoGame;
 
+    /// <summary>The current time, for the views that show how long something has left.</summary>
+    public DateTimeOffset Now => _clock.UtcNow;
+
     /// <summary>Host or admin; Forbidden or NotFound otherwise.</summary>
     public Task<ErrorOr<Success>> AuthorizeAsync(
         Guid sessionId, GameCaller caller, CancellationToken cancellationToken)

@@ -11,6 +11,7 @@ import { ResistanceCloseEye } from './ResistanceCloseEye';
 import { ResistanceAssassin } from './ResistanceAssassin';
 import { ResistanceInquisitor } from './ResistanceInquisitor';
 import { ResistanceLeaderWindow } from './ResistanceLeaderWindow';
+import { holdsHandCard } from './plotWindow';
 import { ResistanceSpotlightPlayer } from './ResistanceSpotlightPlayer';
 import { ResistanceTakeResponsibility } from './ResistanceTakeResponsibility';
 import { useTranslation } from 'react-i18next';
@@ -86,7 +87,9 @@ export const ResistancePlayerView = ({ game, onSubmitTeam, onDealPlotCards, onPl
           onSubmit={onDealPlotCards}
         />
       )}
-      {isPlayer && (game.phase === 'LeaderWindow' || game.phase === 'ConfidenceWindow' || game.phase === 'PeekWindow') && (
+      {isPlayer &&
+        holdsHandCard(game) &&
+        (game.phase === 'LeaderWindow' || game.phase === 'ConfidenceWindow' || game.phase === 'PeekWindow') && (
         <ResistanceLeaderWindow game={game} onTakeLead={onTakeLead} onNoConfidence={onNoConfidence} onPass={onPassLeaderWindow} />
       )}
       {resolves && <ResistancePlotPlayer game={game} onPlay={onPlayPlotCard} onConfirm={onConfirmPlotCard} />}

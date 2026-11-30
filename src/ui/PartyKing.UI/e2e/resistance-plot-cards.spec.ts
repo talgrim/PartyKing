@@ -105,9 +105,11 @@ test('a Strong Leader takes the lead in the window that follows a rejected team'
   for (const name of setup.guests.keys()) {
     if (name !== holderName) {
       await expect(takeLead(name)).toBeHidden();
-      await expect(setup.guests.get(name)!.getByRole('button', { name: "I'm not playing a card" })).toBeVisible();
+      // Nobody else is waited for, so nobody else is asked
+      await expect(setup.guests.get(name)!.getByRole('button', { name: "I'm not playing a card" })).toBeHidden();
     }
   }
+  await expect(setup.guests.get(holderName)!.getByRole('button', { name: "I'm not playing a card" })).toBeVisible();
 
   await takeLead(holderName).click();
   const after = await waitForPhase(setup, 'SelectingTeam');

@@ -52,6 +52,15 @@
     "logOut": "Log out"
   },
   "admin": {
+    "settingsSaved": "Settings saved.",
+    "siteSettings": {
+      "title": "Site settings",
+      "plotTimeoutDescription": "The time after which a Plot card window of the Resistance game closes by itself: players who hold a card and did not answer then count as not playing one. A game can set its own time or switch it off.",
+      "plotTimeoutEnabled": "Limit the time of the Plot card window",
+      "plotTimeoutSeconds": "Plot card window time in seconds",
+      "unit": "seconds ({{min}}–{{max}})",
+      "save": "Save"
+    },
     "allSessions": "All sessions",
     "title": "Admin",
     "checkingLogin": "Checking the login…",
@@ -530,6 +539,18 @@
       "locked": "Settings are locked once the game starts",
       "started": "The game has already started, so the settings can't be changed.",
       "plotCardsFailed": "Could not change the Plot cards setting.",
+      "plotTimeoutFailed": "Could not change the Plot card window time.",
+      "plotTimeout": {
+        "label": "Time for the players who hold a card to decide",
+        "inherit": "Site setting",
+        "inheritValue": "Site setting ({{value}})",
+        "none": "no limit",
+        "seconds": "{{count}} s",
+        "off": "No limit",
+        "custom": "Custom time",
+        "unit": "seconds",
+        "invalid": "The time must be between {{min}} and {{max}} seconds."
+      },
       "plotCards": {
         "title": "Plot cards",
         "description": "An add-on in which the leader draws Plot cards at the start of every mission and deals them to the other players. The cards reveal information about roles or change the course of the round: taking over the lead, cancelling a vote, peeking at a mission card.",
@@ -723,7 +744,8 @@
       "reject": "Reject the approved team",
       "takeLead": "Take the lead",
       "confirmed": "Confirmed",
-      "pass": "I'm not playing a card"
+      "pass": "I'm not playing a card",
+      "timeLeft": "Time to decide: {{time}}"
     },
     "closeEye": {
       "seen": "{{name}} played: {{card}}",
@@ -946,9 +968,9 @@
       "dealing": "{{who}} (crown): {{task}}. Then the team for {{mission}} is picked.",
       "confirmedMine": "Your confirmation is saved.",
       "confirmPrompt": "Confirm that you are not playing a card (or play it).",
-      "leaderWindow": "{{who}} (crown), but before they do anything, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{mine}}",
+      "leaderWindow": "{{who}} (crown), but before they do anything, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{mine}}",
       "mustPlayOpen": "{{name}} must play their mission card openly (“In the Spotlight”).",
-      "confidenceWindow": "The team ({{names}}) was approved ({{tally}}), but before it leaves, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{open}}{{mine}}",
+      "confidenceWindow": "The team ({{names}}) was approved ({{tally}}), but before it leaves, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{open}}{{mine}}",
       "waitingConfirm": "Waiting for confirmation: {{names}}.",
       "resolving": "{{who}} (crown) dealt the Plot cards. The players play the immediate cards and confirm they have seen the identity card; then the leader picks the team.{{confirm}}",
       "cardsPlayed": "Cards played: {{played}}/{{total}}.",
@@ -959,7 +981,7 @@
       "playingMission": "The team ({{names}}) was approved ({{tally}}) and is on {{mission}}. {{progress}}{{rule}}{{mine}}{{open}}",
       "missionSucceeded": "The mission succeeded",
       "missionFailed": "The mission failed (Fail cards: {{count}})",
-      "peekWindow": "{{outcome}}. Score: {{score}}. Before the leader moves on, the players decide whether to play Plot cards. Confirmed: {{passed}}/{{count}}.{{mine}}",
+      "peekWindow": "{{outcome}}. Score: {{score}}. Before the leader moves on, the players decide whether to play Plot cards. Confirmed by the players holding a card: {{passed}}/{{count}}.{{mine}}",
       "nextClick": "Click “Next”",
       "nextWait": "The leader or the host will click “Next”",
       "failCardsNote": "(Fail cards: {{count}})",

@@ -50,6 +50,7 @@ public static class DependencyInjection
         services.RegisterDemoWorker(configuration);
         // Not behind the demo flag, unlike the demo sweep: a guest's request is honoured on every server
         services.AddHostedService<SessionDeletionWorker>();
+        services.AddHostedService<PlotWindowWorker>();
         services.RegisterInfrastructure();
         services.RegisterSpotifyInfrastructure(configuration);
         services.RegisterYoutubeInfrastructure();

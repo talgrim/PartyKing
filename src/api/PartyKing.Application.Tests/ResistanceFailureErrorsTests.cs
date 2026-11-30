@@ -122,6 +122,14 @@ public class ResistanceFailureErrorsTests
             ErrorType.Conflict,
             "Resistance.BodyGuardNeedsCover",
             "With 5 players the Body Guard needs Deep Cover or the False Commander."),
+        [ResistanceFailure.PlotWindowTimeoutLocked] = new(
+            ErrorType.Conflict,
+            "Resistance.RulesLocked",
+            "The plot card timeout can only be changed before the game starts."),
+        [ResistanceFailure.InvalidPlotWindowTimeout] = new(
+            ErrorType.Validation,
+            "Resistance.InvalidPlotWindowTimeout",
+            "The plot card timeout must be off or between 10 and 600 seconds."),
         [ResistanceFailure.GameOver] = new(ErrorType.Conflict, "Resistance.GameOver", "The game is over."),
         [ResistanceFailure.NoGame] = new(ErrorType.NotFound, "Resistance.NotFound", "The session has no Resistance game."),
         [ResistanceFailure.NotLeaderToDeal] = new(

@@ -123,6 +123,9 @@ public partial class ResistanceGame
 
         MarkPlayed(card, targetPlayerId, playedAt, confirmed: play.IsConfirmedOnPlay);
 
+        // In the confidence window the last card of a hand may be played, which leaves nobody to wait for
+        ResistanceFlow.EndWindowIfDone(this);
+
         return Succeeded();
     }
 
@@ -217,6 +220,9 @@ public partial class ResistanceGame
 
         MarkPlayed(card, targetPlayerId, playedAt, confirmed: true);
 
+        // In the peek window the taker's card is gone and the target may have lost their last one
+        ResistanceFlow.EndWindowIfDone(this);
+
         return Succeeded();
     }
 
@@ -274,6 +280,7 @@ public partial class ResistanceGame
         }
 
         MarkPlayed(card, targetPlayerId, playedAt, confirmed: true);
+        ResistanceFlow.EndWindowIfDone(this);
 
         return Succeeded();
     }
@@ -319,8 +326,8 @@ public partial class ResistanceGame
     }
 
     /// <summary>
-    /// A player confirms in the leader or confidence window that they play no card (repeating it is fine). The last
-    /// confirmation ends the window.
+    /// A player confirms in a window that they play no card (repeating it is fine). The window waits only for the
+    /// players who hold a card in a hand, so the last of them to confirm ends it.
     /// </summary>
     public ResistanceOutcome PassLeaderWindow(Guid? callerPlayerId)
     {
@@ -341,10 +348,7 @@ public partial class ResistanceGame
         }
 
         player.PassedLeaderWindow = true;
-        if (Players.All(x => x.PassedLeaderWindow))
-        {
-            ResistanceFlow.AfterWindow(this);
-        }
+        ResistanceFlow.EndWindowIfDone(this);
 
         return Succeeded();
     }

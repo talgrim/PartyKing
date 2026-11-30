@@ -21,4 +21,10 @@ internal sealed class MeteredResistanceGamesRepository
         return MeasureAsync(
             nameof(GetLobbyAsync), () => _inner.GetLobbyAsync(sessionId, playerId, playerStamp, cancellationToken));
     }
+
+    public Task<IReadOnlyList<Guid>> ListExpiredPlotWindowsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        return MeasureAsync(
+            nameof(ListExpiredPlotWindowsAsync), () => _inner.ListExpiredPlotWindowsAsync(now, cancellationToken));
+    }
 }

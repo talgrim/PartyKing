@@ -52,6 +52,15 @@
     "logOut": "Wyloguj się"
   },
   "admin": {
+    "settingsSaved": "Ustawienia zapisane.",
+    "siteSettings": {
+      "title": "Ustawienia strony",
+      "plotTimeoutDescription": "Czas, po którym okno kart Intryg w grze Ruch Oporu samo się zamyka: gracze z kartą w ręku, którzy nie odpowiedzieli, są wtedy uznani za niezagrywających karty. Gra może ustawić własny czas albo go wyłączyć.",
+      "plotTimeoutEnabled": "Ograniczaj czas okna kart Intryg",
+      "plotTimeoutSeconds": "Czas okna kart Intryg w sekundach",
+      "unit": "sekund ({{min}}–{{max}})",
+      "save": "Zapisz"
+    },
     "allSessions": "Wszystkie sesje",
     "title": "Administrator",
     "checkingLogin": "Sprawdzanie logowania…",
@@ -542,6 +551,18 @@
       "locked": "Ustawienia są zablokowane po rozpoczęciu gry",
       "started": "Gra już się rozpoczęła, więc ustawień nie można zmienić.",
       "plotCardsFailed": "Nie udało się zmienić ustawienia kart Intryg.",
+      "plotTimeoutFailed": "Nie udało się zmienić czasu okna kart Intryg.",
+      "plotTimeout": {
+        "label": "Czas na decyzję graczy z kartą",
+        "inherit": "Ustawienie strony",
+        "inheritValue": "Ustawienie strony ({{value}})",
+        "none": "bez limitu",
+        "seconds": "{{count}} s",
+        "off": "Bez limitu",
+        "custom": "Własny czas",
+        "unit": "sekund",
+        "invalid": "Czas musi mieścić się między {{min}} a {{max}} sekund."
+      },
       "plotCards": {
         "title": "Karty Intryg",
         "description": "Dodatek, w którym Lider na początku każdej misji dobiera karty Intryg i rozdaje je innym graczom. Karty dają informacje o rolach albo zmieniają przebieg rundy: przejęcie przywództwa, unieważnienie głosowania, podgląd karty Misji.",
@@ -735,7 +756,8 @@
       "reject": "Odrzuć zatwierdzoną drużynę",
       "takeLead": "Przejmij przywództwo",
       "confirmed": "Potwierdzono",
-      "pass": "Nie zagrywam karty"
+      "pass": "Nie zagrywam karty",
+      "timeLeft": "Czas na decyzję: {{time}}"
     },
     "closeEye": {
       "seen": "{{name}} zagrał/a: {{card}}",
@@ -958,9 +980,9 @@
       "dealing": "{{who}} (korona): {{task}}. Potem wybierze drużynę na {{mission}}.",
       "confirmedMine": "Twoje potwierdzenie jest zapisane.",
       "confirmPrompt": "Potwierdź, że nie zagrywasz karty (albo zagraj ją).",
-      "leaderWindow": "{{who}} (korona), ale zanim cokolwiek zrobi, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{mine}}",
+      "leaderWindow": "{{who}} (korona), ale zanim cokolwiek zrobi, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{mine}}",
       "mustPlayOpen": "{{name}} musi zagrać kartę misji jawnie („Pod obserwacją”).",
-      "confidenceWindow": "Drużyna ({{names}}) została zatwierdzona ({{tally}}), ale zanim wyruszy, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{open}}{{mine}}",
+      "confidenceWindow": "Drużyna ({{names}}) została zatwierdzona ({{tally}}), ale zanim wyruszy, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{open}}{{mine}}",
       "waitingConfirm": "Czekamy na potwierdzenie: {{names}}.",
       "resolving": "{{who}} (korona) rozdał/a karty Intryg. Gracze zagrywają karty natychmiastowe i potwierdzają, że zobaczyli kartę Tożsamości; potem drużynę wybierze lider.{{confirm}}",
       "cardsPlayed": "Zagrano {{played}}/{{total}} kart.",
@@ -971,7 +993,7 @@
       "playingMission": "Drużyna ({{names}}) została zatwierdzona ({{tally}}) i wykonuje {{mission}}. {{progress}}{{rule}}{{mine}}{{open}}",
       "missionSucceeded": "Misja zakończyła się sukcesem",
       "missionFailed": "Misja zakończyła się porażką (kart Porażka: {{count}})",
-      "peekWindow": "{{outcome}}. Wynik: {{score}}. Zanim lider przejdzie dalej, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili: {{passed}}/{{count}}.{{mine}}",
+      "peekWindow": "{{outcome}}. Wynik: {{score}}. Zanim lider przejdzie dalej, gracze decydują, czy zagrywają karty Intrygi. Potwierdzili gracze z kartą: {{passed}}/{{count}}.{{mine}}",
       "nextClick": "Kliknij „Dalej”",
       "nextWait": "Lider lub host kliknie „Dalej”",
       "failCardsNote": "(kart Porażka: {{count}})",

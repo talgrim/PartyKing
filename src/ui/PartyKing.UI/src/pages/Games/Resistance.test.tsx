@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   setResistancePlotCards: vi.fn(),
   setResistanceInquisitor: vi.fn(),
   setResistanceBlindSpies: vi.fn(),
+  setResistancePlotWindowTimeout: vi.fn(),
   setResistanceReverser: vi.fn(),
   setResistanceDefector: vi.fn(),
   setResistanceAssassin: vi.fn(),
@@ -45,6 +46,9 @@ vi.mock('@/service/realtime/useSessionMusicHub', () => ({ useSessionMusicHub: vi
 vi.mock('@/pages/Games/resistance/ResistanceQueuePanel', () => ({
   ResistanceQueuePanel: () => <section aria-label="Music queue panel">queue panel</section>,
 }));
+vi.mock('@/service/endpoints/site/siteApi', () => ({
+  siteApi: { getSettings: () => Promise.resolve({ plotWindowTimeoutSeconds: 60 }) },
+}));
 vi.mock('@/service/endpoints/games/gamesApi', () => ({
   gamesApi: {
     getResistance: mocks.getResistance,
@@ -55,6 +59,7 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
     setResistancePlotCards: mocks.setResistancePlotCards,
     setResistanceInquisitor: mocks.setResistanceInquisitor,
     setResistanceBlindSpies: mocks.setResistanceBlindSpies,
+    setResistancePlotWindowTimeout: mocks.setResistancePlotWindowTimeout,
     setResistanceReverser: mocks.setResistanceReverser,
     setResistanceDefector: mocks.setResistanceDefector,
     setResistanceAssassin: mocks.setResistanceAssassin,
@@ -113,6 +118,7 @@ const lobby = (names: string[], isOpen = false) => ({
   yourInquisition: null,
   assassinationTargetPlayerId: null,
   leaderWindowPassedPlayerIds: [] as unknown[],
+  plotWindowSecondsLeft: null,
   rules: {
     playerCounts: [5, 6, 7, 8, 9, 10].map((playerCount) => ({
       playerCount,
@@ -134,6 +140,7 @@ const lobby = (names: string[], isOpen = false) => ({
     deepCoverEnabled: false,
     blindSpyEnabled: false,
     falseCommanderEnabled: false,
+    plotWindowTimeoutSeconds: null,
   },
 });
 
@@ -175,6 +182,7 @@ describe('Resistance', () => {
     mocks.setResistancePlotCards.mockReset();
     mocks.setResistanceInquisitor.mockReset();
     mocks.setResistanceBlindSpies.mockReset();
+    mocks.setResistancePlotWindowTimeout.mockReset();
     mocks.setResistanceReverser.mockReset();
     mocks.examineResistancePlayer.mockReset();
     mocks.confirmResistanceInquisition.mockReset();
@@ -337,6 +345,70 @@ describe('Resistance', () => {
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Enable Blind Spies' }));
 
     expect(await screen.findByText('Could not change the Blind Spies setting.')).toBeInTheDocument();
+  });
+
+  describe('the plot card timeout', () => {
+    const openSettings = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Game settings' }));
+
+      return within(await screen.findByRole('dialog', { name: 'Game settings' }));
+    };
+
+    it('inherits the site setting by default and shows its value', async () => {
+      renderPage();
+
+      const dialog = await openSettings();
+
+      const select = await dialog.findByRole('combobox', { name: 'Time for the players who hold a card to decide' });
+      expect(select).toHaveValue('inherit');
+      expect(await dialog.findByRole('option', { name: 'Site setting (60 s)' })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['No limit', 0],
+      ['Custom time', 60],
+    ])('chooses "%s" for this game', async (option, seconds) => {
+      mocks.setResistancePlotWindowTimeout.mockResolvedValue(lobby([]));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.selectOptions(
+        await dialog.findByRole('combobox', { name: 'Time for the players who hold a card to decide' }),
+        option,
+      );
+
+      expect(mocks.setResistancePlotWindowTimeout).toHaveBeenCalledWith('session-1', seconds);
+    });
+
+    it('does not send a time out of range', async () => {
+      mocks.getResistance.mockResolvedValue({
+        ...lobby([]),
+        rules: { ...lobby([]).rules, plotWindowTimeoutSeconds: 30 },
+      });
+      renderPage();
+
+      const dialog = await openSettings();
+      const seconds = await dialog.findByRole('spinbutton');
+      await userEvent.clear(seconds);
+      await userEvent.type(seconds, '5');
+      await userEvent.tab();
+
+      expect(mocks.setResistancePlotWindowTimeout).not.toHaveBeenCalled();
+      expect(await screen.findByText('The time must be between 10 and 600 seconds.')).toBeInTheDocument();
+    });
+
+    it('shows a message when the time cannot be changed', async () => {
+      mocks.setResistancePlotWindowTimeout.mockRejectedValue(new Error('boom'));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.selectOptions(
+        await dialog.findByRole('combobox', { name: 'Time for the players who hold a card to decide' }),
+        'No limit',
+      );
+
+      expect(await screen.findByText('Could not change the Plot card window time.')).toBeInTheDocument();
+    });
   });
 
   it('switches the Reverser on before the game starts', async () => {

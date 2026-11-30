@@ -115,6 +115,10 @@ internal static class ResistanceErrors
             "Resistance.AlreadyExamined", "You already picked the player to examine."),
         ResistanceFailure.NotExamined => Error.Conflict(
             "Resistance.NotExamined", "Pick the player to examine first."),
+        ResistanceFailure.PlotWindowTimeoutLocked => Error.Conflict(
+            "Resistance.RulesLocked", "The plot card timeout can only be changed before the game starts."),
+        ResistanceFailure.InvalidPlotWindowTimeout => Error.Validation(
+            "Resistance.InvalidPlotWindowTimeout", "The plot card timeout must be off or between 10 and 600 seconds."),
         ResistanceFailure.BlindSpiesLocked => Error.Conflict(
             "Resistance.RulesLocked", "Blind Spies can only be switched before the game starts."),
         ResistanceFailure.ReverserLocked => Error.Conflict(

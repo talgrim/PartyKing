@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ResistanceGameDto } from '@/service/endpoints/games/types';
@@ -9,6 +9,8 @@ import { ResistanceSpotlightPlayer } from './ResistanceSpotlightPlayer';
 import { ResistanceTakeResponsibility } from './ResistanceTakeResponsibility';
 import { ResistancePlotPlayer } from './ResistancePlotPlayer';
 import { resistancePhaseDescription } from './resistancePhase';
+import { ResistancePlayerView } from './ResistancePlayerView';
+import { ResistanceWindowTimer } from './ResistanceWindowTimer';
 
 const players = ['Ala', 'Bartek', 'Celina', 'Darek', 'Ewa'].map((name, i) => ({ id: `p${i}`, name, isSeatReleased: false, isManagerSeat: false }));
 
@@ -37,6 +39,7 @@ const game = (overrides: Partial<ResistanceGameDto> = {}): ResistanceGameDto =>
     openMissionPlayerId: null,
     openMissionCard: null,
     leaderWindowPassedPlayerIds: [],
+    plotWindowSecondsLeft: null,
     yourPeeks: [],
     inquisitorPlayerId: null,
     pastInquisitorPlayerIds: [],
@@ -346,7 +349,7 @@ describe('Strong Leader leader window', () => {
     expect(onTakeLead).toHaveBeenCalledWith(5);
   });
 
-  it('offers everybody the confirmation but the lead only to a holder who is not the leader', async () => {
+  it('offers the lead only to a holder who is not the leader, and the confirmation to whoever sees the window', async () => {
     const user = userEvent.setup();
     const onPass = vi.fn().mockResolvedValue(undefined);
     render(<ResistanceLeaderWindow game={windowGame({ yourPlotCards: [] })} onTakeLead={vi.fn()} onNoConfidence={vi.fn()} onPass={onPass} />);
@@ -357,12 +360,18 @@ describe('Strong Leader leader window', () => {
     expect(onPass).toHaveBeenCalled();
   });
 
-  it('disables the confirmation once given and counts the confirmations in the phase line', () => {
-    const passed = windowGame({ leaderWindowPassedPlayerIds: ['p0', 'p2'] });
+  it('disables the confirmation once given and counts the confirmations of the holders in the phase line', () => {
+    // Three players hold a card; the server counts everybody else as confirmed from the start, which the count leaves out
+    const plotCardCounts = [
+      { playerId: 'p0', count: 1 },
+      { playerId: 'p2', count: 2 },
+      { playerId: 'p3', count: 1 },
+    ];
+    const passed = windowGame({ plotCardCounts, leaderWindowPassedPlayerIds: ['p0', 'p1', 'p2', 'p4'] });
     render(<ResistanceLeaderWindow game={passed} onTakeLead={vi.fn()} onNoConfidence={vi.fn()} onPass={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Confirmed' })).toBeDisabled();
-    expect(resistancePhaseDescription(passed, { canManage: false, isAdmin: false }, 2)).toContain('Confirmed: 2/5');
+    expect(resistancePhaseDescription(passed, { canManage: false, isAdmin: false }, 2)).toContain('Confirmed by the players holding a card: 2/3');
   });
 
   it('lets the holder of No Confidence cancel the approval in the confidence window', async () => {
@@ -416,5 +425,98 @@ describe('Keeping a Close Eye', () => {
   it('no longer offers the picker once the window is over', () => {
     render(<ResistanceCloseEye game={afterMission({ phase: 'MissionResult' })} onPeek={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Look at the card' })).toBeNull();
+  });
+});
+
+describe('who is asked in a plot card window', () => {
+  const strong = { id: 5, type: 'StrongLeader', toDeal: false, inPlay: false } as const;
+  const opinionMaker = { id: 6, type: 'OpinionMaker', toDeal: false, inPlay: true } as const;
+  const toDeal = { id: 7, type: 'NoConfidence', toDeal: true, inPlay: false } as const;
+
+  const view = (overrides: Partial<ResistanceGameDto>) =>
+    render(
+      <ResistancePlayerView
+        game={game({ phase: 'LeaderWindow', yourRole: null, ...overrides })}
+        onSubmitTeam={vi.fn()}
+        onVote={vi.fn()}
+        onDealPlotCards={vi.fn()}
+        onPlayPlotCard={vi.fn()}
+        onTakeResponsibility={vi.fn()}
+        onTakeLead={vi.fn()}
+        onPeekMissionCard={vi.fn()}
+        onNoConfidence={vi.fn()}
+        onPassLeaderWindow={vi.fn()}
+        onConfirmPlotCard={vi.fn()}
+        onExaminePlayer={vi.fn()}
+        onConfirmInquisition={vi.fn()}
+        onAssassinate={vi.fn()}
+        onPlayMissionCard={vi.fn()}
+        onContinue={vi.fn()}
+      />,
+    );
+
+  it('shows the window to a player with a card in their hand', () => {
+    view({ yourPlotCards: [strong] });
+
+    expect(screen.getByRole('region', { name: 'Playing cards' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['no card', []],
+    ['only a face-up Opinion Maker', [opinionMaker]],
+    ['only a card still to be dealt', [toDeal]],
+  ])('does not show the window to a player with %s', (_name, yourPlotCards) => {
+    view({ yourPlotCards });
+
+    expect(screen.queryByRole('region', { name: 'Playing cards' })).toBeNull();
+    expect(screen.queryByRole('button', { name: "I'm not playing a card" })).toBeNull();
+  });
+
+  it('does not ask a player without a card to confirm in the phase line, but asks the holder', () => {
+    const asked = (yourPlotCards: ResistanceGameDto['yourPlotCards']) =>
+      resistancePhaseDescription(game({ phase: 'LeaderWindow', yourPlotCards }), { canManage: false, isAdmin: false }, 2);
+
+    expect(asked([strong])).toContain('Confirm that you are not playing a card');
+    expect(asked([])).not.toContain('Confirm that you are not playing a card');
+  });
+});
+
+describe('ResistanceWindowTimer', () => {
+  it('counts down from what the server reported', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ResistanceWindowTimer secondsLeft={65} />);
+
+      expect(screen.getByRole('timer')).toHaveTextContent('Time to decide: 1:05');
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(screen.getByRole('timer')).toHaveTextContent('Time to decide: 1:00');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops at zero', () => {
+    vi.useFakeTimers();
+    try {
+      render(<ResistanceWindowTimer secondsLeft={2} />);
+
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+
+      expect(screen.getByRole('timer')).toHaveTextContent('Time to decide: 0:00');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows nothing outside a window or without a timeout', () => {
+    const { container } = render(<ResistanceWindowTimer secondsLeft={null} />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

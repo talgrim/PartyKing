@@ -38,6 +38,7 @@ const game = (count: number, extra: Partial<ResistanceGameDto> = {}): Resistance
   openMissionPlayerId: null,
   openMissionCard: null,
   leaderWindowPassedPlayerIds: [],
+  plotWindowSecondsLeft: null,
   yourPeeks: [],
   inquisitorPlayerId: null,
   pastInquisitorPlayerIds: [],
@@ -67,6 +68,7 @@ const game = (count: number, extra: Partial<ResistanceGameDto> = {}): Resistance
     deepCoverEnabled: false,
     blindSpyEnabled: false,
     falseCommanderEnabled: false,
+    plotWindowTimeoutSeconds: null,
   },
   ...extra,
 });

@@ -28,6 +28,7 @@ const game = (overrides: Partial<ResistanceGameDto> = {}): ResistanceGameDto =>
     revealedRoles: null,
     rejectedTeams: 0,
     leaderWindowPassedPlayerIds: [],
+    plotWindowSecondsLeft: null,
     missionResults: [1, 2, 3].map((missionNumber) => ({ missionNumber, succeeded: true, failCount: 0, reverseCount: 0, teamPlayerIds: [] })),
     assassinationTargetPlayerId: null,
     opinionMakerPlayerIds: [],

@@ -1,6 +1,7 @@
 import { i18n } from '@/i18n';
 import { ResistanceGameDto } from '@/service/endpoints/games/types';
 import { MISSION_CARD_KEYS } from './missionCardKeys';
+import { holdsHandCard, windowProgress } from './plotWindow';
 import { IMMEDIATE_PLOT_CARDS } from './resistancePlotCards';
 import { MIN_PLAYERS } from './resistanceTeams';
 
@@ -14,9 +15,9 @@ type Viewer = {
 
 const t = i18n.t.bind(i18n);
 
-/** The confirmation line of a window in which everybody decides whether to play a plot card. */
+/** The confirmation line of a window in which the holders of a plot card decide whether to play one; nobody else is asked. */
 const confirmation = (game: ResistanceGameDto): string => {
-  if (game.yourPlayerId == null) return '';
+  if (game.yourPlayerId == null || !holdsHandCard(game)) return '';
 
   return ` ${t(game.leaderWindowPassedPlayerIds.includes(game.yourPlayerId) ? 'resistance.phase.confirmedMine' : 'resistance.phase.confirmPrompt')}`;
 };
@@ -59,7 +60,7 @@ export const resistancePhaseDescription = (
     const results = game.missionResults ?? [];
     const succeeded = results.filter((result) => result.succeeded).length;
     const score = t('resistance.phase.score', { resistance: succeeded, spies: results.length - succeeded });
-    const passed = game.leaderWindowPassedPlayerIds.length;
+    const { passed, count: holders } = windowProgress(game);
 
     if (game.phase === 'GameOver') {
       const named = game.players.find((player) => player.id === game.assassinationTargetPlayerId)?.name;
@@ -87,7 +88,7 @@ export const resistancePhaseDescription = (
     }
 
     if (game.phase === 'LeaderWindow') {
-      return t('resistance.phase.leaderWindow', { who, passed, count, mine: confirmation(game) });
+      return t('resistance.phase.leaderWindow', { who, passed, count: holders, mine: confirmation(game) });
     }
 
     if (game.phase === 'ConfidenceWindow') {
@@ -98,7 +99,7 @@ export const resistancePhaseDescription = (
         names: names.join(', '),
         tally,
         passed,
-        count,
+        count: holders,
         open,
         mine: confirmation(game),
       });
@@ -147,7 +148,7 @@ export const resistancePhaseDescription = (
         : t('resistance.phase.missionFailed', { count: last?.failCount ?? 0 })) + reversed;
 
     if (game.phase === 'PeekWindow') {
-      return t('resistance.phase.peekWindow', { outcome, score, passed, count, mine: confirmation(game) });
+      return t('resistance.phase.peekWindow', { outcome, score, passed, count: holders, mine: confirmation(game) });
     }
 
     if (game.phase === 'Inquisition') {

@@ -4,6 +4,11 @@ import { Dialog, DialogContent, DialogTitle } from '@mui/material';
 import { gamesApi } from '@/service/endpoints/games/gamesApi';
 import { ResistanceAssassinOptions, ResistanceReverserOptions, ResistanceReverserSides } from '@/service/endpoints/games/types';
 import { useResistanceGame } from '@/service/endpoints/games/useResistanceGame';
+import {
+  MAX_PLOT_WINDOW_TIMEOUT_SECONDS,
+  MIN_PLOT_WINDOW_TIMEOUT_SECONDS,
+} from '@/service/endpoints/site/types';
+import { useSiteSettings } from '@/service/endpoints/site/useSiteSettings';
 import { useTranslation } from 'react-i18next';
 import { assassinCharactersProblem } from './resistance/assassinCharacters';
 
@@ -14,6 +19,15 @@ const ASSASSIN_OPTIONS = [
   { option: 'blindSpy', flag: 'blindSpyEnabled' },
   { option: 'falseCommander', flag: 'falseCommanderEnabled' },
 ] as const;
+
+/** How the plot card timeout of a game is chosen: the site-wide value, none at all, or a value of its own. */
+type TimeoutMode = 'inherit' | 'off' | 'custom';
+
+const timeoutModeOf = (seconds: number | null | undefined): TimeoutMode => {
+  if (seconds == null) return 'inherit';
+
+  return seconds === 0 ? 'off' : 'custom';
+};
 
 type Props = {
   sessionId: string;
@@ -46,11 +60,52 @@ const SettingsSection = ({ title, description, children }: SectionProps): ReactN
 export const ResistanceGameSettings = ({ sessionId, open, onClose }: Props): ReactNode => {
   const { t } = useTranslation();
   const { data: game, mutate } = useResistanceGame(sessionId);
+  const { data: site } = useSiteSettings();
   const [message, setMessage] = useState<string>();
+  // The number being typed, kept as text until it is valid, so the field can be emptied on the way to a new value
+  const [typedTimeout, setTypedTimeout] = useState<string>();
 
   const started = game?.startedAt != null;
   // The sides only matter while the module is on, and like every setting they lock when the game starts
   const sidesDisabled = game === undefined || started || !game.rules.reverserEnabled;
+
+  const timeoutMode = timeoutModeOf(game?.rules.plotWindowTimeoutSeconds);
+  const siteTimeout = site?.plotWindowTimeoutSeconds;
+
+  const setPlotWindowTimeout = async (seconds: number | null) => {
+    setMessage(undefined);
+    try {
+      await mutate(gamesApi.setResistancePlotWindowTimeout(sessionId, seconds), { revalidate: false });
+      setTypedTimeout(undefined);
+    } catch {
+      setMessage(t('resistance.settings.plotTimeoutFailed'));
+    }
+  };
+
+  const chooseTimeoutMode = (mode: TimeoutMode) => {
+    if (mode === 'inherit') return void setPlotWindowTimeout(null);
+    if (mode === 'off') return void setPlotWindowTimeout(0);
+
+    // Start from the site-wide value when it is a number of seconds, else a minute
+    const start = siteTimeout != null && siteTimeout > 0 ? siteTimeout : 60;
+    void setPlotWindowTimeout(start);
+  };
+
+  const commitTypedTimeout = () => {
+    if (typedTimeout === undefined) return;
+
+    const seconds = Number(typedTimeout);
+    const valid =
+      Number.isInteger(seconds) &&
+      seconds >= MIN_PLOT_WINDOW_TIMEOUT_SECONDS &&
+      seconds <= MAX_PLOT_WINDOW_TIMEOUT_SECONDS;
+    if (valid) {
+      void setPlotWindowTimeout(seconds);
+    } else {
+      setTypedTimeout(undefined);
+      setMessage(t('resistance.settings.plotTimeout.invalid', { min: MIN_PLOT_WINDOW_TIMEOUT_SECONDS, max: MAX_PLOT_WINDOW_TIMEOUT_SECONDS }));
+    }
+  };
 
   const setPlotCards = async (enabled: boolean) => {
     setMessage(undefined);
@@ -151,6 +206,40 @@ export const ResistanceGameSettings = ({ sessionId, open, onClose }: Props): Rea
             />
             {t('resistance.settings.plotCards.toggle')}
           </label>
+          <label className="flex flex-col gap-1 text-sm text-slate-200">
+            {t('resistance.settings.plotTimeout.label')}
+            <select
+              value={timeoutMode}
+              disabled={game === undefined || started}
+              onChange={(event) => chooseTimeoutMode(event.target.value as TimeoutMode)}
+              className="rounded bg-slate-700 p-1 text-slate-100 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500 disabled:opacity-60"
+            >
+              <option value="inherit">
+                {siteTimeout == null
+                  ? t('resistance.settings.plotTimeout.inherit')
+                  : t('resistance.settings.plotTimeout.inheritValue', {
+                      value: siteTimeout === 0 ? t('resistance.settings.plotTimeout.none') : t('resistance.settings.plotTimeout.seconds', { count: siteTimeout }),
+                    })}
+              </option>
+              <option value="off">{t('resistance.settings.plotTimeout.off')}</option>
+              <option value="custom">{t('resistance.settings.plotTimeout.custom')}</option>
+            </select>
+          </label>
+          {timeoutMode === 'custom' && (
+            <label className="flex items-center gap-2 text-sm text-slate-200">
+              <input
+                type="number"
+                min={MIN_PLOT_WINDOW_TIMEOUT_SECONDS}
+                max={MAX_PLOT_WINDOW_TIMEOUT_SECONDS}
+                value={typedTimeout ?? String(game?.rules.plotWindowTimeoutSeconds ?? '')}
+                disabled={game === undefined || started}
+                onChange={(event) => setTypedTimeout(event.target.value)}
+                onBlur={commitTypedTimeout}
+                className="w-24 rounded bg-slate-700 p-1 text-slate-100 disabled:opacity-60"
+              />
+              {t('resistance.settings.plotTimeout.unit')}
+            </label>
+          )}
         </SettingsSection>
         <SettingsSection
           title={t('resistance.settings.inquisitor.title')}

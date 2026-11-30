@@ -461,12 +461,22 @@ export async function takeResponsibility(holder: Page, targetName: string): Prom
 }
 
 /**
- * Every player confirms in the open Leader, Confidence or Peek window that they play no card. The window closes with the
- * last confirmation, so the caller waits for the phase that follows.
+ * Every player who holds a card in a hand confirms in the open Leader, Confidence or Peek window that they play none (the
+ * others are counted as confirmed from the start and are not offered the button). The window closes with the last
+ * confirmation, so the caller waits for the phase that follows.
  */
 export async function passWindow(setup: ResistanceGameSetup): Promise<void> {
+  const holders: Page[] = [];
+  for (const page of setup.guests.values()) {
+    const view = await viewOf(page, setup.session);
+    if (view.yourPlotCards.some((card) => !card.toDeal && !card.inPlay)) {
+      holders.push(page);
+    }
+  }
+  expect(holders.length).toBeGreaterThan(0);
+
   await Promise.all(
-    [...setup.guests.values()].map((page) =>
+    holders.map((page) =>
       page
         .getByRole('region', { name: 'Playing cards' })
         .getByRole('button', { name: "I'm not playing a card" })

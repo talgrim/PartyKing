@@ -62,6 +62,7 @@ public static class DependencyInjection
             (inner, metrics) => new MeteredLyricsOffsetsRepository(inner, metrics));
         services.AddMetered<IRingoGamesRepository, RingoGamesRepository>(
             (inner, metrics) => new MeteredRingoGamesRepository(inner, metrics));
+        services.AddSingleton<ISiteSettingsRepository, SiteSettingsRepository>();
         services.AddMetered<IResistanceGamesRepository, ResistanceGamesRepository>(
             (inner, metrics) => new MeteredResistanceGamesRepository(inner, metrics));
     }
