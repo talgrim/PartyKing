@@ -675,6 +675,10 @@
       "confirmInquisition": "Could not confirm.",
       "assassinate": "Could not name the player."
     },
+    "haptics": {
+      "label": "Vibration",
+      "hint": "Vibrate the phone when a plot card window waits for you"
+    },
     "viewSwitch": {
       "label": "View",
       "player": "Player",

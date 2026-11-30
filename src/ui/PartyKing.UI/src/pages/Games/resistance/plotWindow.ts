@@ -27,3 +27,18 @@ export const formatCountdown = (seconds: number): string => {
 
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
 };
+
+/** Whether the viewer is a player in a confirmation window who holds a card and has not answered yet. */
+export const awaitsYourConfirmation = (game: ResistanceGameDto): boolean =>
+  game.yourPlayerId != null &&
+  (game.phase === 'LeaderWindow' || game.phase === 'ConfidenceWindow' || game.phase === 'PeekWindow') &&
+  holdsHandCard(game) &&
+  !game.leaderWindowPassedPlayerIds.includes(game.yourPlayerId);
+
+/**
+ * Names the window the game is in, so one window is told to the player once however often the view is refetched. The
+ * server opens a window at a new mission, after a rejected team (the count of rejected teams goes up, also when No
+ * Confidence cancels an approval) or after the mission cards, and never twice at the same count in the same phase.
+ */
+export const plotWindowKey = (game: ResistanceGameDto): string =>
+  `${game.missionNumber}:${game.rejectedTeams}:${game.phase}`;

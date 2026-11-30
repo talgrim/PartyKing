@@ -21,6 +21,8 @@ import { ResistancePlayerView } from '@/pages/Games/resistance/ResistancePlayerV
 import { ResistanceTvBoard } from '@/pages/Games/resistance/ResistanceTvBoard';
 import { ResistanceQueuePanel } from '@/pages/Games/resistance/ResistanceQueuePanel';
 import { ResistanceViewSwitch } from '@/pages/Games/resistance/ResistanceViewSwitch';
+import { ResistanceHapticsToggle } from '@/pages/Games/resistance/ResistanceHapticsToggle';
+import { usePlotWindowAlert } from '@/pages/Games/resistance/usePlotWindowAlert';
 import { ResistanceView, useResistanceView } from '@/pages/Games/resistance/useResistanceView';
 import { resistancePhaseDescription } from '@/pages/Games/resistance/resistancePhase';
 import { resistanceRules } from '@/pages/Games/resistance/resistanceRules';
@@ -94,6 +96,7 @@ export const Resistance = (): ReactNode => {
   const wide = useMediaQuery(WIDE_QUERY) && !embedded;
   const [view, setView] = useResistanceView();
   const [logHidden, setLogHidden] = usePersistedFlag('partyking.resistanceLogHidden', false);
+  const [haptics, setHaptics] = usePersistedFlag('partyking.resistanceHaptics', true);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [managingPlayers, setManagingPlayers] = useState(false);
   const [seatsOpen, setSeatsOpen] = useState(false);
@@ -109,6 +112,8 @@ export const Resistance = (): ReactNode => {
   const tv = canManage && searchParams.get('tv') === '1';
   const isPlayer = game?.yourPlayerId != null;
   const tvLayout = tv || (canManage && !isPlayer);
+  // The phone buzzes whichever tab of the game is open; the TV tab has no cards, so it never does
+  usePlotWindowAlert(tv ? undefined : game, haptics);
   // A player whose seat was taken over from another device is an observer from now on (their cookie no longer counts)
   if (isPlayer && !wasPlayer) setWasPlayer(true);
   const lostSeat = wasPlayer && game !== undefined && !isPlayer && !canManage;
@@ -469,6 +474,7 @@ export const Resistance = (): ReactNode => {
             ) : (
               <ResistanceViewSwitch value={view} onChange={setView} />
             ))}
+          {showSwitch && <ResistanceHapticsToggle value={haptics} onChange={setHaptics} />}
           {playerCount}
           {message && <span className="text-amber-500">{message}</span>}
           {canManage && (
