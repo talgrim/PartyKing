@@ -114,6 +114,20 @@ namespace PartyKing.Persistence.Migrations
                                 .HasColumnName("DefectorDeck");
                         });
 
+                    b.ComplexProperty<Dictionary<string, object>>("GameMaster", "PartyKing.Domain.Entities.Games.Resistance.ResistanceGame.GameMaster#ResistanceGameMaster", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int?>("Capacity")
+                                .HasColumnType("INTEGER")
+                                .HasColumnName("GameMasterCapacity");
+
+                            b1.Property<string>("Spies")
+                                .IsRequired()
+                                .HasColumnType("TEXT")
+                                .HasColumnName("GameMasterSpies");
+                        });
+
                     b.ComplexProperty<Dictionary<string, object>>("Inquisition", "PartyKing.Domain.Entities.Games.Resistance.ResistanceGame.Inquisition#ResistanceInquisition", b1 =>
                         {
                             b1.IsRequired();

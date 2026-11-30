@@ -54,6 +54,8 @@ export type ResistanceGameDto = {
   createdAt: string;
   /** True once an admin opened the game to guests. */
   isOpen: boolean;
+  /** In which capacity the game is run by a game master who does not play; null when nobody runs it. Never the spies they chose. */
+  gameMaster: ResistanceGameMasterCapacity | null;
   /** The players in join/seat order. */
   players: ResistancePlayerDto[];
   /** The caller's own player id; null when the caller is not a player. */
@@ -267,6 +269,16 @@ export type ResistanceReverserSides = 'Both' | 'Resistance' | 'Spy';
 
 /** Default gives everybody the same chance to be a spy; Karmic favours a little the players who have not been one for a while. */
 export type ResistanceSpyPicking = 'Default' | 'Karmic';
+
+/** In which capacity a game is run by a game master who does not play: as the session host or as an admin. */
+export type ResistanceGameMasterCapacity = 'Host' | 'Admin';
+
+// Mirrors PartyKing.Contract.V1.Games.Resistance.ResistanceGameMasterDto: the game master's own reading, for nobody else.
+export type ResistanceGameMasterDto = {
+  capacity: ResistanceGameMasterCapacity;
+  /** The players chosen as the spies, empty until chosen. A secret, so no view of the game carries it. */
+  spyPlayerIds: string[];
+};
 
 /** Reverser module: the choices that can be changed together with the switch; an omitted one stays as it is. */
 export type ResistanceReverserOptions = { sides?: ResistanceReverserSides; spyKnowsSpies?: boolean };

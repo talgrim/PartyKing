@@ -140,6 +140,52 @@ public class ResistanceController : ResistanceControllerBase
     }
 
     /// <summary>
+    /// Host or admin: switches the game master mode on or off. On, the caller runs the game in their own capacity and
+    /// takes no seat. 409 once the game has started or while a seat of that capacity is held.
+    /// </summary>
+    [HttpPut("game-master")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetGameMaster(
+        Guid sessionId, [FromBody] ResistanceGameMasterRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await Lobby.SetGameMasterAsync(
+            sessionId, request.Enabled, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
+    /// <summary>
+    /// The game master: chooses the spies. 403 for anyone else, 409 without the mode or once the game has started, 400
+    /// for ids that are no distinct players or leave no spy or no non-spy.
+    /// </summary>
+    [HttpPut("game-master/spies")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetSpies(
+        Guid sessionId, [FromBody] ResistanceSpiesRequestDto request, CancellationToken cancellationToken)
+    {
+        var result = await Lobby.SetSpiesAsync(
+            sessionId, request.PlayerIds, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
+    /// <summary>
+    /// The game master: the spies they chose, which no other view of the game carries. 403 for anyone else, 404 without
+    /// a game or a game master.
+    /// </summary>
+    [HttpGet("game-master")]
+    [RequireSessionAccess]
+    [ProducesResponseType<ResistanceGameMasterDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetGameMaster(Guid sessionId, CancellationToken cancellationToken)
+    {
+        var result = await Lobby.GetGameMasterAsync(sessionId, await Caller(sessionId), cancellationToken);
+
+        return result.Match(Ok, Problem);
+    }
+
+    /// <summary>
     /// Host or admin: switches the Reverser module on or off and optionally chooses which sides get a Reverser (Both,
     /// Resistance or Spy) and whether a spy Reverser and the other spies know each other (omitted keeps the choices). 409 once the game has started.
     /// </summary>

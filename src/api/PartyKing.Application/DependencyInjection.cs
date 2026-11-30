@@ -225,6 +225,7 @@ public static class DependencyInjection
         services.AddDomainEventHandler<ResistanceSeatClaimed, ResistanceSeatClaimedHandler>();
         services.AddScoped<ResistanceGameLobby>();
         services.AddScoped<ResistanceActionGate>();
+        services.AddScoped<ResistanceGameMasterPolicy>();
         services.AddScoped<IResistanceLobbyService, ResistanceLobbyService>();
         services.AddScoped<IResistanceRoundService, ResistanceRoundService>();
         services.AddScoped<IResistancePlotCardService, ResistancePlotCardService>();

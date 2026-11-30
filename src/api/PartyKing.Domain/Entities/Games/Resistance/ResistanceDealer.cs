@@ -1,5 +1,3 @@
-using PartyKing.Domain.Entities.Games.Resistance.SpyPicking;
-
 namespace PartyKing.Domain.Entities.Games.Resistance;
 
 /// <summary>Dealing the sides of a Resistance game when it starts, and clearing it when it restarts; what the modules deal is in their behaviors.</summary>
@@ -28,6 +26,7 @@ public static class ResistanceDealer
         }
 
         game.LeaderPlayerId = null;
+        game.GameMaster.ClearSpies();
         foreach (var module in ResistanceModules.Dealing)
         {
             module.Reset(game);
@@ -35,7 +34,7 @@ public static class ResistanceDealer
     }
 
     /// <summary>
-    /// Gives every player a side (the first spies of the order the game's <see cref="ResistanceRules.SpyPicking"/> makes), lets the modules deal their characters, picks a random first leader, lets the
+    /// Gives every player a side (the first spies of the order <see cref="ResistanceGame.SpyPicker"/> makes), lets the modules deal their characters, picks a random first leader, lets the
     /// modules deal what depends on the leader and starts the first mission. The modules go in the order of
     /// <see cref="ResistanceModules.Registered"/> (see <see cref="Modules.ICharacterDealBehavior"/> and
     /// <see cref="Modules.IDealBehavior"/>). A game is dealt once, new or after <see cref="Reset"/>, so no module clears
@@ -43,8 +42,8 @@ public static class ResistanceDealer
     /// </summary>
     public static void Deal(ResistanceGame game, Random random)
     {
-        var spies = game.Rules.SpyCount(game.Players.Count);
-        var shuffled = SpyPickers.For(game.Rules.SpyPicking).Pick(game.Players, spies, random);
+        var spies = game.SpyCount;
+        var shuffled = game.SpyPicker.Pick(game.Players, spies, random);
 
         for (var i = 0; i < shuffled.Count; i++)
         {

@@ -107,6 +107,8 @@ export const resistanceLobbyKey = (sessionId: string) => ['resistance-lobby', se
 export const resistanceClaimableSeatsKey = (sessionId: string) => ['resistance-claimable-seats', sessionId] as const;
 /** The finished games of the Resistance lobby; follows the game pushes (a game ends there). */
 export const resistanceSummaryKey = (sessionId: string) => ['resistance-summary', sessionId] as const;
+/** The spies the game master chose; follows the game pushes (a chosen player may have been kicked). */
+export const resistanceGameMasterKey = (sessionId: string) => ['resistance-game-master', sessionId] as const;
 export const resistancePresenceKey = (sessionId: string) => ['resistance-presence', sessionId] as const;
 export const slideshowKey = (sessionId: string) => ({ endpoint: `/sessions/${sessionId}/photos/current` });
 

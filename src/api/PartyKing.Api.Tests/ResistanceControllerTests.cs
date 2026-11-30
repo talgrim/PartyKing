@@ -118,6 +118,95 @@ public class ResistanceControllerTests
             Assert.IsType<HttpPutAttribute>(method.GetCustomAttributes<HttpMethodAttribute>().Single()).Template);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SetGameMaster_PassesTheSwitchToTheLobbyService_AndAnswersWithTheGame(bool enabled)
+    {
+        var game = Game();
+        _lobbyService.GameMasterResult = game;
+
+        var result = await _lifecycle.SetGameMaster(
+            _sessionId, new ResistanceGameMasterRequestDto(enabled), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastGameMaster!.Value;
+        Assert.Equal((_sessionId, enabled), (call.SessionId, call.Enabled));
+    }
+
+    [Fact]
+    public async Task SetGameMaster_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.GameMasterResult = Error.Conflict("Resistance.GameMasterHasSeat", "Seated");
+
+        var result = await _lifecycle.SetGameMaster(
+            _sessionId, new ResistanceGameMasterRequestDto(true), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status409Conflict, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task SetSpies_PassesTheIdsToTheLobbyService_AndAnswersWithTheGame()
+    {
+        var game = Game();
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        _lobbyService.SpiesResult = game;
+
+        var result = await _lifecycle.SetSpies(
+            _sessionId, new ResistanceSpiesRequestDto(ids), CancellationToken.None);
+
+        Assert.Same(game, Assert.IsType<OkObjectResult>(result).Value);
+        var call = _lobbyService.LastSpies!.Value;
+        Assert.Equal(ids, call.PlayerIds);
+    }
+
+    [Fact]
+    public async Task SetSpies_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.SpiesResult = Error.Forbidden("Resistance.NotGameMaster", "Not you");
+
+        var result = await _lifecycle.SetSpies(
+            _sessionId, new ResistanceSpiesRequestDto([]), CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Fact]
+    public async Task GetGameMaster_AnswersWithTheGameMastersOwnReading()
+    {
+        var reading = new ResistanceGameMasterDto(ResistanceGameMasterCapacityDto.Host, [Guid.NewGuid()]);
+        _lobbyService.GameMasterReadResult = reading;
+
+        var result = await _lifecycle.GetGameMaster(_sessionId, CancellationToken.None);
+
+        Assert.Same(reading, Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(_sessionId, _lobbyService.LastGameMasterRead!.Value.SessionId);
+    }
+
+    [Fact]
+    public async Task GetGameMaster_TurnsARefusalIntoAProblem()
+    {
+        _lobbyService.GameMasterReadResult = Error.Forbidden("Resistance.NotGameMaster", "Not you");
+
+        var result = await _lifecycle.GetGameMaster(_sessionId, CancellationToken.None);
+
+        Assert.Equal(StatusCodes.Status403Forbidden, Assert.IsAssignableFrom<Microsoft.AspNetCore.Mvc.Infrastructure.IStatusCodeActionResult>(result).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(nameof(ResistanceController.SetGameMaster), typeof(HttpPutAttribute), "game-master")]
+    [InlineData(nameof(ResistanceController.SetSpies), typeof(HttpPutAttribute), "game-master/spies")]
+    [InlineData(nameof(ResistanceController.GetGameMaster), typeof(HttpGetAttribute), "game-master")]
+    public void TheGameMasterActions_AreSessionRoutes_OnTheirOwnPaths(string action, Type verb, string template)
+    {
+        var method = typeof(ResistanceController).GetMethod(action)!;
+
+        Assert.NotNull(method.GetCustomAttribute<RequireSessionAccessAttribute>());
+        var attribute = Assert.Single(method.GetCustomAttributes<HttpMethodAttribute>());
+        Assert.IsType(verb, attribute);
+        Assert.Equal(template, attribute.Template);
+    }
+
     [Fact]
     public async Task SetPlotWindowTimeout_TurnsARefusalIntoAProblem()
     {

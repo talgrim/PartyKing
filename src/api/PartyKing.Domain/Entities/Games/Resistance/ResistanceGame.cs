@@ -158,6 +158,11 @@ public partial class ResistanceGame : LobbyGame<ResistancePlayer>
             return ResistanceOutcome.Failed(ResistanceFailure.NotEnoughPlayers, this);
         }
 
+        if (GameMaster.IsOn && ResistanceGameMaster.Check(GameMaster.SpyPlayerIds, Players) is not null)
+        {
+            return ResistanceOutcome.Failed(ResistanceFailure.SpiesNotChosen, this);
+        }
+
         if (ResistanceModules.StartFailure(this) is { } invalid)
         {
             return ResistanceOutcome.Failed(invalid, this);

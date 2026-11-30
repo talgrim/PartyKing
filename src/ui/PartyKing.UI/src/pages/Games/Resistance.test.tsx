@@ -21,6 +21,9 @@ const mocks = vi.hoisted(() => ({
   setResistanceBlindSpies: vi.fn(),
   setResistancePlotWindowTimeout: vi.fn(),
   setResistanceSpyPicking: vi.fn(),
+  setResistanceGameMaster: vi.fn(),
+  setResistanceSpies: vi.fn(),
+  getResistanceGameMaster: vi.fn(),
   setResistanceReverser: vi.fn(),
   setResistanceDefector: vi.fn(),
   setResistanceAssassin: vi.fn(),
@@ -65,6 +68,9 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
     setResistanceBlindSpies: mocks.setResistanceBlindSpies,
     setResistancePlotWindowTimeout: mocks.setResistancePlotWindowTimeout,
     setResistanceSpyPicking: mocks.setResistanceSpyPicking,
+    setResistanceGameMaster: mocks.setResistanceGameMaster,
+    setResistanceSpies: mocks.setResistanceSpies,
+    getResistanceGameMaster: mocks.getResistanceGameMaster,
     setResistanceReverser: mocks.setResistanceReverser,
     setResistanceDefector: mocks.setResistanceDefector,
     setResistanceAssassin: mocks.setResistanceAssassin,
@@ -85,6 +91,7 @@ vi.mock('@/service/endpoints/games/gamesApi', () => ({
 const lobby = (names: string[], isOpen = false) => ({
   createdAt: '2026-10-29T10:00:00Z',
   isOpen,
+  gameMaster: null as 'Host' | 'Admin' | null,
   players: names.map((name, i) => ({ id: `p${i}`, name })),
   yourPlayerId: null,
   maxPlayers: 10,
@@ -200,6 +207,9 @@ describe('Resistance', () => {
     mocks.setResistanceBlindSpies.mockReset();
     mocks.setResistancePlotWindowTimeout.mockReset();
     mocks.setResistanceSpyPicking.mockReset();
+    mocks.setResistanceGameMaster.mockReset();
+    mocks.setResistanceSpies.mockReset();
+    mocks.getResistanceGameMaster.mockReset();
     mocks.setResistanceReverser.mockReset();
     mocks.examineResistancePlayer.mockReset();
     mocks.confirmResistanceInquisition.mockReset();
@@ -496,6 +506,189 @@ describe('Resistance', () => {
       );
 
       expect(await screen.findByText('Could not change how the spies are picked.')).toBeInTheDocument();
+    });
+  });
+
+  describe('the game master', () => {
+    const names = ['Ann', 'Bob', 'Cy', 'Di', 'Ed'];
+    const seven = ['Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Flo', 'Gus'];
+
+    const openSettings = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Game settings' }));
+
+      return within(await screen.findByRole('dialog', { name: 'Game settings' }));
+    };
+
+    const runByTheAdmin = (players = names, spyPlayerIds: string[] = ['p1']) => {
+      const game = { ...lobby(players), gameMaster: 'Admin' as const };
+      mocks.getResistance.mockResolvedValue(game);
+      mocks.getResistanceGameMaster.mockResolvedValue({ capacity: 'Admin', spyPlayerIds });
+
+      return game;
+    };
+
+    it('is off until the host or an admin switches it on', async () => {
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByRole('checkbox', { name: "I run this game and don't play" })).not.toBeChecked();
+      expect(dialog.queryByRole('checkbox', { name: 'Ann' })).not.toBeInTheDocument();
+      expect(mocks.getResistanceGameMaster).not.toHaveBeenCalled();
+    });
+
+    it('switches the mode on for the viewer', async () => {
+      mocks.setResistanceGameMaster.mockResolvedValue({ ...lobby(names), gameMaster: 'Admin' });
+      mocks.getResistanceGameMaster.mockResolvedValue({ capacity: 'Admin', spyPlayerIds: [] });
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: "I run this game and don't play" }));
+
+      expect(mocks.setResistanceGameMaster).toHaveBeenCalledWith('session-1', true);
+      expect(await dialog.findByRole('checkbox', { name: 'Ann' })).toBeInTheDocument();
+    });
+
+    it('switches the mode off again', async () => {
+      runByTheAdmin();
+      mocks.setResistanceGameMaster.mockResolvedValue(lobby(names));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: "I run this game and don't play" }));
+
+      expect(mocks.setResistanceGameMaster).toHaveBeenCalledWith('session-1', false);
+    });
+
+    it('shows a message when the mode cannot be switched', async () => {
+      mocks.setResistanceGameMaster.mockRejectedValue(new Error('boom'));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: "I run this game and don't play" }));
+
+      expect(await screen.findByText('Could not change the game master.')).toBeInTheDocument();
+    });
+
+    it('lists the players and ticks the spies the game master chose', async () => {
+      runByTheAdmin(names, ['p1', 'p3']);
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByRole('checkbox', { name: 'Bob' })).toBeChecked();
+      expect(dialog.getByRole('checkbox', { name: 'Di' })).toBeChecked();
+      expect(dialog.getByRole('checkbox', { name: 'Ann' })).not.toBeChecked();
+      expect(dialog.getByText(/Chosen: 2/)).toBeInTheDocument();
+    });
+
+    it('saves the choice as soon as it is valid', async () => {
+      runByTheAdmin();
+      mocks.setResistanceSpies.mockResolvedValue({ ...lobby(names), gameMaster: 'Admin' });
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: 'Cy' }));
+
+      expect(mocks.setResistanceSpies).toHaveBeenCalledWith('session-1', ['p1', 'p2']);
+    });
+
+    it('does not save a choice with no spy and says why', async () => {
+      runByTheAdmin();
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: 'Bob' }));
+
+      expect(mocks.setResistanceSpies).not.toHaveBeenCalled();
+      expect(await dialog.findByRole('alert')).toHaveTextContent('Choose at least one spy.');
+    });
+
+    it('does not save a choice of every player and says why', async () => {
+      runByTheAdmin(names, ['p0', 'p1', 'p2', 'p3']);
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: 'Ed' }));
+
+      expect(mocks.setResistanceSpies).not.toHaveBeenCalled();
+      expect(await dialog.findByRole('alert')).toHaveTextContent('Leave at least one player who is not a spy.');
+    });
+
+    it('puts a choice back and says so when it cannot be saved', async () => {
+      runByTheAdmin();
+      mocks.setResistanceSpies.mockRejectedValue(new Error('boom'));
+      renderPage();
+
+      const dialog = await openSettings();
+      await userEvent.click(await dialog.findByRole('checkbox', { name: 'Cy' }));
+
+      expect(await screen.findByText('Could not save the chosen spies.')).toBeInTheDocument();
+      await waitFor(() => expect(dialog.getByRole('checkbox', { name: 'Cy' })).not.toBeChecked());
+    });
+
+    it('warns when the spies can never fail a mission', async () => {
+      runByTheAdmin(seven, ['p1']);
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByText(/can never fail mission 4/)).toBeInTheDocument();
+    });
+
+    it('does not warn when the spies can fail every mission', async () => {
+      runByTheAdmin(seven, ['p1', 'p2']);
+      renderPage();
+
+      const dialog = await openSettings();
+      await dialog.findByRole('checkbox', { name: 'Bob' });
+
+      expect(dialog.queryByText(/can never fail/)).not.toBeInTheDocument();
+    });
+
+    it('says who runs the game when it is the other capacity, and lets the viewer take over', async () => {
+      mocks.getResistance.mockResolvedValue({ ...lobby(names), gameMaster: 'Host' });
+      mocks.setResistanceGameMaster.mockResolvedValue({ ...lobby(names), gameMaster: 'Admin' });
+      renderPage();
+
+      const dialog = await openSettings();
+
+      expect(await dialog.findByText('The host runs this game.')).toBeInTheDocument();
+      expect(dialog.queryByRole('checkbox', { name: 'Ann' })).not.toBeInTheDocument();
+      expect(mocks.getResistanceGameMaster).not.toHaveBeenCalled();
+
+      await userEvent.click(dialog.getByRole('button', { name: 'Run it myself instead' }));
+
+      expect(mocks.setResistanceGameMaster).toHaveBeenCalledWith('session-1', true);
+    });
+
+    it('offers the host a way in as a player, but not to the game master', async () => {
+      mocks.role = { isHost: true, isAdmin: false };
+      mocks.getResistance.mockResolvedValue({ ...lobby(names, true), gameMaster: 'Host' });
+      const { unmount } = renderPage();
+
+      await screen.findByText('Ann');
+      expect(screen.queryByRole('link', { name: 'Join as a player' })).not.toBeInTheDocument();
+      unmount();
+
+      mocks.getResistance.mockResolvedValue({ ...lobby(names, true), gameMaster: 'Admin' });
+      renderPage();
+
+      expect(await screen.findByRole('link', { name: 'Join as a player' })).toBeInTheDocument();
+    });
+
+    it('offers an admin a way in as a player until the admin runs the game', async () => {
+      mocks.getResistance.mockResolvedValue({ ...lobby(names, true), gameMaster: null });
+      const { unmount } = renderPage();
+
+      expect(await screen.findByRole('link', { name: 'Join as a player' })).toBeInTheDocument();
+      unmount();
+
+      mocks.getResistance.mockResolvedValue({ ...lobby(names, true), gameMaster: 'Admin' });
+      renderPage();
+
+      await screen.findByText('Ann');
+      expect(screen.queryByRole('link', { name: 'Join as a player' })).not.toBeInTheDocument();
     });
   });
 

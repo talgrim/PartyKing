@@ -28,6 +28,9 @@ public abstract class LobbyGame<TPlayer> : AggregateRoot
     /// <summary>Whether the players are locked, so nobody joins, leaves or moves.</summary>
     protected virtual bool IsLocked => false;
 
+    /// <summary>Whether the game lets this player take a seat; a game that bars somebody from playing says so here.</summary>
+    protected virtual bool CanSeat(TPlayer player) => true;
+
     /// <summary>Called after the player was added to the game, so a game can add its own state.</summary>
     protected virtual void OnPlayerJoined(TPlayer player)
     {
@@ -66,6 +69,11 @@ public abstract class LobbyGame<TPlayer> : AggregateRoot
         if (IsLocked)
         {
             return LobbyStatus.Started;
+        }
+
+        if (!CanSeat(player))
+        {
+            return LobbyStatus.Refused;
         }
 
         var normalizedName = LobbyNames.Normalize(player.DisplayName);

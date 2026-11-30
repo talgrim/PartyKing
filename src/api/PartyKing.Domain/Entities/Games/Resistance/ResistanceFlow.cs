@@ -57,7 +57,7 @@ public static class ResistanceFlow
     /// <summary>
     /// Ends the game with a winner, keeps a record of it for the summary of the lobby (the one moment the sides are
     /// known and nobody has restarted yet), counts the game for the spy picking (see
-    /// <see cref="ResistancePlayer.GamesSinceSpy"/>) and says so. The reasons to end it (five rejected teams, the third success or
+    /// <see cref="ResistancePlayer.GamesSinceSpy"/>; not a game whose spies the game master chose) and says so. The reasons to end it (five rejected teams, the third success or
     /// failure, the Assassin's guess) are decided by their callers.
     /// </summary>
     public static void EndGame(ResistanceGame game, ResistanceRole winner)
@@ -65,9 +65,12 @@ public static class ResistanceFlow
         game.Phase = ResistancePhase.GameOver;
         game.Winner = winner;
         game.FinishedGames.Add(ResistanceGameRecord.Of(game, winner));
-        foreach (var player in game.Players.Where(x => x.Role is not null))
+        if (game.CountsForSpyPicking)
         {
-            player.CountFinishedGame();
+            foreach (var player in game.Players.Where(x => x.Role is not null))
+            {
+                player.CountFinishedGame();
+            }
         }
 
         game.Publish(new ResistanceGameOver(game.SessionId, winner));
