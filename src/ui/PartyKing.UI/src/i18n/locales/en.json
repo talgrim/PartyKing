@@ -50,6 +50,8 @@
     "settings": "Account settings",
     "logIn": "Log in",
     "logOut": "Log out",
+    "compatOn": "Use old TV compatibility view",
+    "compatOff": "Use standard view",
     "showViewport": "Show viewport size",
     "hideViewport": "Hide viewport size"
   },
