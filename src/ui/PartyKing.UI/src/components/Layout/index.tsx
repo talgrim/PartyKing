@@ -11,7 +11,7 @@ export const Layout: FC<PropsWithChildren> = ({ children }) => {
   usePageTitle();
 
   return (
-    <Stack minHeight="100dvh" sx={{ backgroundColor: (theme) => theme.palette.background.default }}>
+    <Stack className="min-h-dvh" sx={{ backgroundColor: (theme) => theme.palette.background.default }}>
       {!isDevEmbedded && <SiteBar />}
       <Stack flexGrow={1} gap={1} alignItems="center" component="main">
         {children}

@@ -15,7 +15,8 @@ type Props = {
  */
 export const ResistancePhaseBanner = ({ text, defectorFlips = [] }: Props): ReactNode => {
   const { t } = useTranslation();
-  const latest = defectorFlips.at(-1);
+  // Not `.at(-1)`: Array.prototype.at needs Chromium 92 and the browsers of older TVs do not have it
+  const latest = defectorFlips[defectorFlips.length - 1];
   // The first flip belongs to mission 3, the next ones to the missions after it
   const missionNumber = FIRST_FLIP_MISSION_INDEX + defectorFlips.length;
 
