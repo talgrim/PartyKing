@@ -1,0 +1,5 @@
+/*
+ * The compatibility view: the same styles as index.css, lowered for old TV browsers by postcss.config.mjs (it
+ * recognises this file by its name). Loaded by compat/compatView.ts, never by a modern browser unless it is switched on.
+ */
+@import "./index.css";

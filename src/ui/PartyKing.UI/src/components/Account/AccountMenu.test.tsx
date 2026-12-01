@@ -5,10 +5,12 @@ import { AccountMenu } from './AccountMenu';
 import { ACCOUNT_HINT_KEY, IDENTITY_HINT_COOKIE } from '@/service/endpoints/account/useAccount';
 import envVariables from '@/envVariables';
 import { VIEWPORT_READOUT_KEY } from '@/components/Layout/useViewportReadout';
+import { COMPAT_VIEW_KEY } from '@/compat/compatView';
 
-const mocks = vi.hoisted(() => ({ me: vi.fn(), logout: vi.fn() }));
+const mocks = vi.hoisted(() => ({ me: vi.fn(), logout: vi.fn(), reload: vi.fn() }));
 
 vi.mock('@/service/endpoints/account/accountApi', () => ({ accountApi: { me: mocks.me, logout: mocks.logout } }));
+vi.mock('@/utils/reloadPage', () => ({ reloadPage: mocks.reload }));
 
 const IDENTITY = envVariables.identityUrl;
 
@@ -27,6 +29,13 @@ describe('AccountMenu', () => {
     document.cookie = `${IDENTITY_HINT_COOKIE}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
     mocks.me.mockReset();
     mocks.logout.mockReset();
+    mocks.reload.mockReset();
+    // jsdom has no cascade layers, which would make it an old TV browser with the compatibility view on by default
+    vi.stubGlobal('CSSLayerBlockRule', class {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   describe('for a visitor', () => {
@@ -73,7 +82,11 @@ describe('AccountMenu', () => {
 
       await userEvent.click(await screen.findByRole('button', { name: 'ann' }));
 
-      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Account settings', 'Log out']);
+      expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Account settings',
+        'Use old TV compatibility view',
+        'Log out',
+      ]);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -119,6 +132,37 @@ describe('AccountMenu', () => {
       expect(screen.queryByRole('menuitem', { name: /viewport size/ })).not.toBeInTheDocument();
     });
 
+    it('switches the compatibility view on, keeps the choice and reloads the page', async () => {
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'ann' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Use old TV compatibility view' }));
+
+      expect(localStorage.getItem(COMPAT_VIEW_KEY)).toBe('true');
+      expect(mocks.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers the standard view while the compatibility view is on, and switches back to it', async () => {
+      localStorage.setItem(COMPAT_VIEW_KEY, 'true');
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'ann' }));
+      expect(screen.queryByRole('menuitem', { name: 'Use old TV compatibility view' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Use standard view' }));
+
+      expect(localStorage.getItem(COMPAT_VIEW_KEY)).toBe('false');
+      expect(mocks.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts with the compatibility view on in a browser without cascade layers', async () => {
+      vi.stubGlobal('CSSLayerBlockRule', undefined);
+      renderMenu();
+
+      await userEvent.click(await screen.findByRole('button', { name: 'ann' }));
+
+      expect(screen.getByRole('menuitem', { name: 'Use standard view' })).toBeInTheDocument();
+    });
+
     it('offers to log in once the login has expired', async () => {
       mocks.me.mockRejectedValue({ status: 401, message: 'Unauthorized' });
       renderMenu();
@@ -140,6 +184,7 @@ describe('AccountMenu', () => {
 
       expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
         'Account settings',
+        'Use old TV compatibility view',
         'Show viewport size',
         'Log out',
       ]);

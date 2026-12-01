@@ -98,6 +98,30 @@
   border-left: 1px solid var(--muted);
 }
 
+/*
+ * Within the switcher and within the nav, a short faint line sits in the gap between neighbouring links, so each one
+ * reads as its own option. It is smaller than the full-height line between the groups above and takes no room of its
+ * own: it is placed over the middle of the gap, so the layout does not change.
+ */
+.site-bar__sites > * + *,
+.site-bar__nav > * + * {
+  position: relative;
+}
+
+.site-bar__sites > * + *::before,
+.site-bar__nav > * + *::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -0.5rem;
+  width: 1px;
+  height: 0.9em;
+  margin-top: -0.45em;
+  background: var(--muted);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 /* An action of the site (such as locking it) sits among its links and reads like one. */
 .site-bar__nav button {
   padding: 0;

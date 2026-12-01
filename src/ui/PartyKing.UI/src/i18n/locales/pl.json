@@ -50,6 +50,8 @@
     "settings": "Ustawienia konta",
     "logIn": "Zaloguj się",
     "logOut": "Wyloguj się",
+    "compatOn": "Użyj widoku dla starych telewizorów",
+    "compatOff": "Użyj widoku standardowego",
     "showViewport": "Pokaż rozmiar widoku",
     "hideViewport": "Ukryj rozmiar widoku"
   },
